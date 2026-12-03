@@ -4,6 +4,7 @@
 import { cfg, type ConfigKey } from '../config';
 import { recordUsage } from '../aiUsage';
 import { db } from '../db';
+import { gatewaySettings, logGateway, overLimit, retryable } from './gateway';
 
 export type ProviderId = 'anthropic' | 'openai' | 'deepseek' | 'gemini' | 'xai' | 'openrouter';
 type Provider = { id: ProviderId; name: string; key: ConfigKey; base: string; kind: 'openai' | 'anthropic'; color: string; filter: (id: string) => boolean };
@@ -130,8 +131,31 @@ export async function chatStream(pid: string, model: string, messages: ChatMsg[]
   });
 }
 
-/** One full reply (no stream) — for agents working in the background. */
-export async function complete(pid: string, model: string, messages: ChatMsg[], opts: { maxTokens?: number; signal?: AbortSignal } = {}): Promise<{ text: string; input: number; output: number }> {
+/** One full reply (no stream) — for agents working in the background. Goes through the AI Gateway rules:
+ *  monthly token limit per provider, then the fallback chain on a retryable error (see gateway.ts). `via` is set when another model answered. */
+export async function complete(pid: string, model: string, messages: ChatMsg[], opts: { maxTokens?: number; signal?: AbortSignal } = {}): Promise<{ text: string; input: number; output: number; via?: string }> {
+  const gw = await gatewaySettings();
+  let first: unknown;
+  if (await overLimit(pid)) {
+    first = Object.assign(new Error((provider(pid)?.name ?? pid) + ' er ei mash er token limit shesh (AI Gateway)'), { status: 429 });
+    await logGateway({ kind: 'limit', from: pid + '/' + model, reason: 'monthly token limit' });
+  } else {
+    try { return await completeOnce(pid, model, messages, opts); } catch (e) { first = e; }
+  }
+  if (!gw.fallback.on || !retryable(first)) throw first;
+  for (const c of gw.fallback.chain) {
+    if (c.provider === pid || (await overLimit(c.provider))) continue;
+    try {
+      const r = await completeOnce(c.provider, c.model, messages, opts);
+      await logGateway({ kind: 'fallback', from: pid + '/' + model, to: c.provider + '/' + c.model, reason: String((first as Error)?.message || first) });
+      return { ...r, via: c.provider + '/' + c.model };
+    } catch { /* try the next one */ }
+  }
+  await logGateway({ kind: 'failed', from: pid + '/' + model, reason: String((first as Error)?.message || first) });
+  throw first;
+}
+
+async function completeOnce(pid: string, model: string, messages: ChatMsg[], opts: { maxTokens?: number; signal?: AbortSignal } = {}): Promise<{ text: string; input: number; output: number }> {
   const p = provider(pid);
   if (!p) throw new Error('Unknown provider ' + pid);
   const key = await cfg(p.key);
@@ -142,13 +166,13 @@ export async function complete(pid: string, model: string, messages: ChatMsg[], 
   if (p.kind === 'anthropic') {
     const r = await fetch(p.base + '/messages', { method: 'POST', headers: headers(p, key), signal, body: JSON.stringify({ model, max_tokens: opts.maxTokens ?? 4000, ...(system ? { system } : {}), messages: convo }) });
     const j = (await r.json().catch(() => ({}))) as { content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number }; error?: { message?: string } };
-    if (!r.ok) throw new Error('Claude ' + r.status + ': ' + (j.error?.message || '').slice(0, 300));
+    if (!r.ok) throw Object.assign(new Error('Claude ' + r.status + ': ' + (j.error?.message || '').slice(0, 300)), { status: r.status });
     recordUsage(model, j.usage).catch(() => {});
     return { text: (j.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join(''), input: j.usage?.input_tokens ?? 0, output: j.usage?.output_tokens ?? 0 };
   }
   const r = await fetch(p.base + '/chat/completions', { method: 'POST', headers: headers(p, key), signal, body: JSON.stringify({ model, messages: system ? [{ role: 'system', content: system }, ...convo] : convo, ...(p.id === 'openai' ? { max_completion_tokens: opts.maxTokens ?? 4000 } : { max_tokens: opts.maxTokens ?? 4000 }) }) });
   const j = (await r.json().catch(() => ({}))) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string } | string };
-  if (!r.ok) throw new Error(p.name + ' ' + r.status + ': ' + String(typeof j.error === 'string' ? j.error : j.error?.message || '').slice(0, 300));
+  if (!r.ok) throw Object.assign(new Error(p.name + ' ' + r.status + ': ' + String(typeof j.error === 'string' ? j.error : j.error?.message || '').slice(0, 300)), { status: r.status });
   recordOther(p.id, model, j.usage ?? null).catch(() => {});
   return { text: j.choices?.[0]?.message?.content ?? '', input: j.usage?.prompt_tokens ?? 0, output: j.usage?.completion_tokens ?? 0 };
 }

@@ -8,6 +8,7 @@ import type { Principal } from '../access';
 import { SYSTEM } from '../access';
 import { complete, generateImage, generateVideo, listModels, provider, type ProviderId } from '../ai/providers';
 import { saveBuffer } from '../social/media';
+import { memoryText } from '../cc/memory';
 
 export type StepKind = 'text' | 'image' | 'video' | 'review' | 'social_draft';
 export type StepStatus = 'waiting' | 'running' | 'needs_approval' | 'done' | 'failed' | 'skipped';
@@ -100,7 +101,8 @@ export const section = (text: string, name: string) => {
 const ctx = (f: Flow, s: FlowStep) => s.needs.map((id) => f.steps.find((x) => x.id === id)).filter(Boolean).map((x) => `### ${x!.agent} (${x!.provider}/${x!.model})\n${x!.output?.text || ''}${x!.output?.media?.length ? '\n[media: ' + x!.output.media.map((m) => m.mime).join(', ') + ']' : ''}`).join('\n\n');
 
 async function runStep(f: Flow, s: FlowStep, onProgress: (t: string) => void): Promise<Partial<FlowStep>> {
-  const rules = RULES[f.business] ?? '';
+  const mem = await memoryText(f.business).catch(() => '');
+  const rules = (RULES[f.business] ?? '') + (mem ? '\n\n' + mem : '');
   const before = ctx(f, s);
   if (s.kind === 'text' || s.kind === 'review') {
     const r = await complete(s.provider, s.model, [

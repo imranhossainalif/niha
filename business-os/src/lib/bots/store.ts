@@ -2,6 +2,8 @@
 import { db } from '../db';
 import type { Principal } from '../access';
 import { isFull } from '../access';
+import { memoryText } from '../cc/memory';
+import { audit } from '../cc/audit';
 import { createTask, getTask, listBots, rakazoSettings, teamBrief, type RakazoTask } from './rakazo';
 
 export type Team = { name: string; members: string[]; goal?: string; created_at?: string };
@@ -40,7 +42,8 @@ export async function startTask(p: Principal, input: { bot?: string; team?: stri
   }
   const bot = bots.find((x) => x.id === botId || x.name === botId);
   if (!bot) throw Object.assign(new Error('Bot pawa jay nai'), { status: 404, code: 'not_found' });
-  const t = await createTask(bot.id, text);
+  const mem = await memoryText(input.business ?? null).catch(() => '');
+  const t = await createTask(bot.id, mem ? text + '\n\n' + mem : text);
   const now = new Date().toISOString();
   const doc: BotTask = {
     rakazo_id: t.id, bot_id: bot.id, bot_name: bot.name, team: teamName, input: input.text.trim(),
@@ -48,6 +51,7 @@ export async function startTask(p: Principal, input: { bot?: string; team?: stri
     business: input.business ?? null, module: input.module ?? null,
   };
   await store.collection('bot_tasks').doc(t.id).set(doc);
+  await audit(p, teamName ? 'Gave team task' : 'Gave bot task', (teamName ? teamName + ' via ' : '') + bot.name, input.text.trim().split('\n')[0]);
   return { id: t.id, ...doc };
 }
 

@@ -124,6 +124,13 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   (`src/components/cc/sample.ts`). Live: Overview, Integrations, API Keys, AI Agents, Universal Chat, Tasks, Approvals, Automations, Logs,
   Cost & Usage, Notifications, Team, Servers (+ Hostinger API), Prompts (`prompts` collection, card library with categories, copy, add/edit;
   starter prompts seeded once in `src/lib/cc/prompts.ts`), Workspaces + Records (embedded business screens).
+  Also live (Dec 2026, shared styles `src/components/cc/pages/pages.css`): **Analytics** (`src/lib/cc/analytics.ts`: bot_tasks + agent_flows + jobs +
+  system_usage), **Audit Log** (`src/lib/cc/audit.ts`: `audit()` writes `audit_log` from team/memory/workflow/flow/gateway/bot-task actions; older
+  history read from ApiKey, User, Setting (key names only), manual jobs, bot_tasks), **Knowledge Base** (`/api/cc/knowledge`: kb_chunks/kb_notes,
+  websites, uploaded files; search, upload, re-read), **Memory** (`agent_memory` via `src/lib/cc/memory.ts`; `memoryText()` is added to the assistant
+  system prompt, every Team-task step and every bot-server task; owner rules seeded once), **Workflows** (`/api/cc/workflows`: n8n workflow list +
+  read-only node map from n8n's node positions, runs, on/off), **AI Gateway** (`src/lib/ai/gateway.ts`, `gateway_settings/main`: monthly token
+  limit per provider and a fallback chain; `complete()` applies both and logs to `gateway_events`; Universal Chat streams are not routed).
 - **Business workspace (Kids Care first, Dec 2026):** `/workspace/kidscare` = hero brief + every old tab as a module card grouped by department
   (Sales & orders, Customers, Marketing & content, Money, Team & operations, AI & settings) + "Tomar decision lagbe" panel (bot questions,
   stale/unconnected data with Run now / fix link, overdue tasks). Data: `src/lib/cc/workspace/kidscare.ts` (`kidscareCenter`, reuses calc/pl + engine;

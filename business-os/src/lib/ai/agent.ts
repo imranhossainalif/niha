@@ -5,6 +5,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { anthropic, MODEL, MODEL_COMPLEX } from '../anthropic';
 import { db, type Data } from '../db';
 import { SYSTEM, type Principal } from '../access';
+import { memoryText } from '../cc/memory';
 import { bizName, BIZ_IDS } from '../business';
 import { bdToday, daysTo } from '../time';
 import { plMonth, plMonthList, pcVer, type State } from '../calc/pl';
@@ -174,8 +175,8 @@ export async function askAssistant(p: Principal, business: string, history: { ro
   if (!BIZ_IDS.includes(business)) throw Object.assign(new Error('Unknown business'), { status: 400, code: 'bad_request' });
   const S = await loadState(p, STATE_COLS);
   const lastUser = [...history].reverse().find((m) => m.role === 'user')?.content ?? '';
-  const hits = await searchKnowledge(lastUser, 4, business).catch(() => []);
-  const system = AI_RULES(business) + '\n\n=== KNOWLEDGE FRAMEWORKS ===\n' + kbFrameworks(S) + '\n\n=== BUSINESS DATA (' + bizName(business) + ') ===\n' + bizContext(S, business)
+  const [hits, mem] = await Promise.all([searchKnowledge(lastUser, 4, business).catch(() => []), memoryText(business).catch(() => '')]);
+  const system = AI_RULES(business) + (mem ? '\n\n' + mem : '') + '\n\n=== KNOWLEDGE FRAMEWORKS ===\n' + kbFrameworks(S) + '\n\n=== BUSINESS DATA (' + bizName(business) + ') ===\n' + bizContext(S, business)
     + (hits.length ? '\n\n=== KNOWLEDGE PASSAGES matching the latest message ===\n' + hits.map((h) => '[' + h.source + ' p.' + h.pages + '] ' + h.text.slice(0, 1500)).join('\n---\n') : '');
   const msgs = history.slice(-12).map((m) => ({ role: m.role, content: String(m.content).slice(0, 5000) }));
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();

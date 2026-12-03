@@ -19,12 +19,12 @@ export const WORKER_SCHEDULE = [
   { kind: 'competitor_weekly', name: 'Competitor research', when: 'Sat 09:41 (AI_JOBS=on)', desc: 'Weekly competitor scan', needs: 'AI_JOBS' },
 ] as const;
 
-async function n8n() {
+export async function n8n() {
   const key = await cfg('N8N_API_KEY');
   const base = ((await cfg('N8N_URL')) || 'https://n8n.easyfounder.si').replace(/\/+$/, '');
   return { key, base };
 }
-async function n8nCall(path: string, init: RequestInit = {}) {
+export async function n8nCall(path: string, init: RequestInit = {}) {
   const { key, base } = await n8n();
   if (!key) throw Object.assign(new Error('n8n API key nei (Admin → Integrations → n8n)'), { status: 400, code: 'not_configured' });
   const r = await fetch(base + path, { ...init, headers: { 'X-N8N-API-KEY': key, accept: 'application/json', 'content-type': 'application/json' }, signal: AbortSignal.timeout(10000), cache: 'no-store' });

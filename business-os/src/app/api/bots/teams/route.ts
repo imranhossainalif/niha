@@ -3,6 +3,7 @@ import { handle, json } from '@/lib/http';
 import { needPrincipal } from '@/lib/apiutil';
 import { needOwner, type Team } from '@/lib/bots/store';
 import { db } from '@/lib/db';
+import { audit } from '@/lib/cc/audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,7 @@ export const POST = handle(async (req: Request) => {
   const col = db(p).collection('bot_teams');
   const data: Team = { name: t.name.trim(), members: t.members, goal: t.goal?.trim() || '', created_at: new Date().toISOString() };
   const snap = t.id ? await col.doc(t.id).set(data) : await col.add(data);
+  await audit(p, t.id ? 'Edited team' : 'Created team', data.name, data.members.length + ' members');
   return json({ id: snap.id, ...data }, 201);
 });
 
@@ -30,6 +32,8 @@ export const DELETE = handle(async (req: Request) => {
   needOwner(p);
   const id = new URL(req.url).searchParams.get('id');
   if (!id) return json({ error: { code: 'bad_request', message: 'id missing' } }, 400);
+  const cur = await db(p).collection('bot_teams').doc(id).get();
   await db(p).collection('bot_teams').doc(id).delete();
+  await audit(p, 'Deleted team', String((cur?.data as Team | undefined)?.name ?? id));
   return json({ ok: true });
 });

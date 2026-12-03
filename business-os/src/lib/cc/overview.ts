@@ -68,7 +68,7 @@ async function n8nData() {
 
 // The worker's fixed schedule (worker/index.ts), counted as automations.
 const WORKER_AUTOMATIONS = ['nuport_sync', 'sheets_sync', 'backup', 'inbox_web_sync', 'health_check', 'social_sync', 'social_ideas', 'social_publish'];
-const JOB_LABEL: Record<string, string> = {
+export const JOB_LABEL: Record<string, string> = {
   nuport_sync: 'Nuport order sync', sheets_sync: 'Google Sheets sync', backup: 'Database backup', inbox_web_sync: 'Website re-read for InboxPilot',
   health_check: 'Connection health check', social_sync: 'Social media sync', social_ideas: 'AI social plan', social_publish: 'Scheduled post publish',
 };

@@ -1,0 +1,26 @@
+/* Shared bits for Memory, Knowledge, Audit, Workflows, Gateway, Analytics pages. Scoped under .cp. */
+.cp { display: grid; gap: 16px; }
+.cp-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.cp-chips button { border: 1px solid var(--cc-line); background: var(--cc-panel); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--cc-fg); }
+.cp-chips button.on { background: var(--cc-dark); color: #fff; border-color: var(--cc-dark); }
+.cp-in, .cp-ta, .cp-sel { width: 100%; border: 1px solid var(--cc-line); border-radius: 12px; padding: 10px 12px; font: inherit; background: var(--cc-panel); color: var(--cc-fg); }
+.cp-ta { min-height: 80px; resize: vertical; }
+.cp-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cp-list { display: grid; gap: 8px; }
+.cp-item { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--cc-line); border-radius: 14px; padding: 12px 14px; background: var(--cc-panel); }
+.cp-item.off { opacity: .55; }
+.cp-item .main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.cp-item .main b { font-size: 14px; line-height: 1.45; font-weight: 600; }
+.cp-item .meta { font-size: 12px; color: var(--cc-muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.cp-ic { border: 1px solid var(--cc-line); background: var(--cc-panel); border-radius: 9px; width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer; color: var(--cc-muted); flex: none; }
+.cp-ic:hover { color: var(--cc-fg); border-color: #c6c9c2; }
+.cp-ic svg { width: 15px; height: 15px; }
+.cp-ic.armed { background: var(--cc-red-soft); color: var(--cc-red); border-color: #ee9a9e; }
+.cp-note { font-size: 12.5px; color: var(--cc-muted); line-height: 1.5; }
+.cp-search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--cc-line); border-radius: 12px; background: var(--cc-panel); padding: 8px 12px; }
+.cp-search input { border: 0; outline: 0; background: transparent; font: inherit; flex: 1; min-width: 0; color: var(--cc-fg); }
+.cp-hit { border-left: 3px solid var(--cc-line); padding: 6px 0 6px 12px; display: grid; gap: 3px; }
+.cp-hit b { font-size: 13px; }
+.cp-hit p { margin: 0; font-size: 13px; color: var(--cc-muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cp-tbl td { vertical-align: top; }
+.cp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }

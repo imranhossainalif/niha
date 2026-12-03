@@ -118,7 +118,7 @@ export function ConnectionMap({ connections, bots, brain, icons }: { connections
         <div className="cm-col l"><div className="cm-colh">AI models</div>{left.map((c) => card(c))}</div>
         <div className="cm-hub" ref={hubRef}>
           <span className="cm-halo" /><span className="cm-halo b" />
-          <svg className="ring" viewBox="0 0 118 118" width="118" height="118">
+          <svg className="cm-ringsvg" viewBox="0 0 118 118" width="118" height="118">
             <defs><linearGradient id="cm-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5fd38a" /><stop offset="1" stopColor="#1f9a52" /></linearGradient></defs>
             <circle cx="59" cy="59" r={R} fill="none" stroke="var(--cc-line)" strokeWidth="4" />
             <circle cx="59" cy="59" r={R} fill="none" stroke="url(#cm-ring)" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(live / Math.max(1, connections.length)) * C} ${C}`} style={{ transition: 'stroke-dasharray .8s ease' }} />

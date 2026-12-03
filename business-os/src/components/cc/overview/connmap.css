@@ -30,7 +30,7 @@
 
 /* hub */
 .cm-hub { position: relative; z-index: 1; width: 118px; height: 118px; display: grid; place-items: center; }
-.cm-hub svg.ring { position: absolute; inset: 0; transform: rotate(-90deg); }
+.cm-hub svg.cm-ringsvg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .cm-hub-core { width: 84px; height: 84px; border-radius: 26px; background: radial-gradient(120% 120% at 30% 20%, #3a3d38, #151614 70%); display: grid; place-items: center; text-align: center;
   box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); color: #fff; position: relative; }
 .cm-hub-core img { width: 26px; height: 26px; display: block; margin: 0 auto 3px; }

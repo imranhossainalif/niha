@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export type Bot = { id: string; name: string; space: string };
-export type BotsState = { connected: boolean; url: string; brain: string; reason?: string; message?: string; bots: Bot[] };
+export type BotsState = { connected: boolean; url: string; brain: string; reason?: string; message?: string; icons?: Record<string, string>; bots: Bot[] };
 export type Team = { id: string; name: string; members: string[]; goal?: string };
 export type Task = {
   id: string; rakazo_id: string; bot_id: string; bot_name: string; team?: string | null; input: string;
@@ -24,6 +24,7 @@ export const api = {
   deleteTeam: (id: string) => req('/api/bots/teams?id=' + encodeURIComponent(id), { method: 'DELETE' }),
   tasks: () => req<{ tasks: Task[] }>('/api/bots/tasks').then((j) => j.tasks),
   startTask: (b: { bot?: string; team?: string; text: string }) => req<Task>('/api/bots/tasks', { method: 'POST', body: JSON.stringify(b) }),
+  setIcon: (bot: string, icon: string) => req('/api/bots/profiles', { method: 'POST', body: JSON.stringify({ bot, icon }) }),
   reply: (task: string, text: string) => req('/api/bots/tasks', { method: 'POST', body: JSON.stringify({ task, text }) }),
 };
 

@@ -147,6 +147,12 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   `RAKAZO_API_KEY` (`src/lib/bots/rakazo.ts`): bot list, chat stream, task API. Our side stores `bot_tasks` and `bot_teams`
   (`src/lib/bots/store.ts`, routes `/api/bots/*`, owner/admin only). A team task goes to the Brain bot (`RAKAZO_BRAIN_BOT`,
   default "Brain") with `teamBrief()`, and the Brain bot messages the members. OpenBot was not used: PolyForm Noncommercial.
+- **AI hub (Universal Chat + AI Agents, Dec 2026):** `/chat` and `/agents` both render `src/components/cc/bots/AIHub.tsx` (styles `hub.css`),
+  switching view with the Chat/Agents tabs. Chat view: rail (search, pinned Brain, bots grouped by name rules in `groups.ts`, teams, models) ·
+  thread · context panel (status, icon, computer, recent tasks). One composer, two modes: **Chat** (streamed: `/api/bots/chat` or `/api/models/chat`)
+  and **Task** (`api.startTask`, tracked inline with status, question + reply, result; tasks poll every 10 s). Teams are task-only, models chat-only.
+  History is kept per target in localStorage (`ef-hub-v1`, last 80). Agents view: Brain hero, live stats, grouped bot cards (Chat / Task / Computer /
+  icon), teams, model providers. Links: `/chat?bot=<id>&mode=task`, `/chat?team=<id>`, `/chat?model=<provider>`. Dialogs in `dialogs.tsx`.
 - **Direct models (Universal Chat):** `src/lib/ai/providers.ts` — OpenAI, DeepSeek, Gemini, xAI, OpenRouter (OpenAI-compatible) and
   Anthropic, keys in Admin → Integrations "AI models (Universal Chat)". Model lists are read live from each provider's /models (10 min
   cache; never hard-code names). `/api/models` (list) and `/api/models/chat` (stream, normalised to OpenAI SSE). Token use goes to

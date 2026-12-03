@@ -11,6 +11,7 @@ import { webSync } from '../inbox/web';
 import { processFile } from '../inbox/files';
 import { publishDue, socialIdeas, socialSync } from './social';
 import { socialWatch } from '../social/watch';
+import { runFlow } from '../agents/flow';
 
 export const JOBS: Record<string, (params: any) => Promise<unknown>> = {
   nuport_sync: () => nuportSync(),
@@ -27,6 +28,7 @@ export const JOBS: Record<string, (params: any) => Promise<unknown>> = {
   social_publish: () => publishDue(),
   social_sync: (p) => socialSync({ days: Number(p?.days) || 90 }),
   social_watch: () => socialWatch(),
+  agent_flow: (p) => runFlow(String(p?.id || '')),
   social_ideas: (p) => socialIdeas(p?.business || 'kidscare'),
   inbox_web_sync: () => webSync(),
   inbox_file: (p) => processFile(String(p?.id || '')),
@@ -40,11 +42,13 @@ export async function runJob(kind: string, params: unknown = {}, existingId?: st
   const fn = JOBS[kind];
   if (!fn) throw new Error('Unknown job ' + kind);
   const id = existingId ?? (await prisma.job.create({ data: { kind, params: params as object, createdBy: 'schedule' } })).id;
-  if (running.has(kind)) {
+  // one at a time per kind — except multi-agent tasks, which are one at a time per task
+  const lock = kind === 'agent_flow' ? kind + ':' + String((params as { id?: string })?.id || '') : kind;
+  if (running.has(lock)) {
     await prisma.job.update({ where: { id }, data: { status: 'failed', error: 'Already running', finishedAt: new Date() } });
     return;
   }
-  running.add(kind);
+  running.add(lock);
   await prisma.job.update({ where: { id }, data: { status: 'running', startedAt: new Date() } });
   const t0 = Date.now();
   try {
@@ -56,7 +60,7 @@ export async function runJob(kind: string, params: unknown = {}, existingId?: st
     await prisma.job.update({ where: { id }, data: { status: 'failed', error: msg, finishedAt: new Date() } });
     console.error(`[job] ${kind} failed:`, msg);
   } finally {
-    running.delete(kind);
+    running.delete(lock);
   }
 }
 
@@ -67,6 +71,8 @@ export async function drainQueue() {
       UPDATE jobs SET status = 'claimed' WHERE id = (SELECT id FROM jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
       RETURNING id, kind, params`;
     if (!rows[0]) return;
+    // multi-agent tasks can take minutes (video): run them alongside, so they never hold up the rest of the queue
+    if (rows[0].kind === 'agent_flow') { void runJob(rows[0].kind, rows[0].params, rows[0].id).catch((e) => console.error('[job]', e)); continue; }
     await runJob(rows[0].kind, rows[0].params, rows[0].id).catch((e) => console.error('[job]', e));
   }
 }

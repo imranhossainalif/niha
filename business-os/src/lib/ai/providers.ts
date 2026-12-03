@@ -129,3 +129,80 @@ export async function chatStream(pid: string, model: string, messages: ChatMsg[]
     cancel() { reader.cancel().catch(() => {}); },
   });
 }
+
+/** One full reply (no stream) — for agents working in the background. */
+export async function complete(pid: string, model: string, messages: ChatMsg[], opts: { maxTokens?: number; signal?: AbortSignal } = {}): Promise<{ text: string; input: number; output: number }> {
+  const p = provider(pid);
+  if (!p) throw new Error('Unknown provider ' + pid);
+  const key = await cfg(p.key);
+  if (!key) throw new Error(p.name + ' key nei — Admin → Integrations → "AI models" e boshan.');
+  const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+  const convo = messages.filter((m) => m.role !== 'system');
+  const signal = opts.signal ?? AbortSignal.timeout(180000);
+  if (p.kind === 'anthropic') {
+    const r = await fetch(p.base + '/messages', { method: 'POST', headers: headers(p, key), signal, body: JSON.stringify({ model, max_tokens: opts.maxTokens ?? 4000, ...(system ? { system } : {}), messages: convo }) });
+    const j = (await r.json().catch(() => ({}))) as { content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number }; error?: { message?: string } };
+    if (!r.ok) throw new Error('Claude ' + r.status + ': ' + (j.error?.message || '').slice(0, 300));
+    recordUsage(model, j.usage).catch(() => {});
+    return { text: (j.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join(''), input: j.usage?.input_tokens ?? 0, output: j.usage?.output_tokens ?? 0 };
+  }
+  const r = await fetch(p.base + '/chat/completions', { method: 'POST', headers: headers(p, key), signal, body: JSON.stringify({ model, messages: system ? [{ role: 'system', content: system }, ...convo] : convo }) });
+  const j = (await r.json().catch(() => ({}))) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string } | string };
+  if (!r.ok) throw new Error(p.name + ' ' + r.status + ': ' + String(typeof j.error === 'string' ? j.error : j.error?.message || '').slice(0, 300));
+  recordOther(p.id, model, j.usage ?? null).catch(() => {});
+  return { text: j.choices?.[0]?.message?.content ?? '', input: j.usage?.prompt_tokens ?? 0, output: j.usage?.completion_tokens ?? 0 };
+}
+
+/** Text → one image. Gemini (Nano Banana, generateContent) or an OpenAI-style /images/generations (OpenAI, xAI). */
+export async function generateImage(pid: string, model: string, prompt: string, opts: { aspect?: string } = {}): Promise<{ data: Buffer; mime: string; note?: string }> {
+  const p = provider(pid);
+  if (!p) throw new Error('Unknown provider ' + pid);
+  const key = await cfg(p.key);
+  if (!key) throw new Error(p.name + ' key nei — Admin → Integrations → "AI models" e boshan.');
+  if (p.id === 'gemini') {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST', headers: { 'x-goog-api-key': key, 'content-type': 'application/json' }, signal: AbortSignal.timeout(180000),
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], ...(opts.aspect ? { imageConfig: { aspectRatio: opts.aspect } } : {}) } }),
+    });
+    const j = (await r.json().catch(() => ({}))) as { candidates?: { content?: { parts?: { text?: string; inlineData?: { mimeType: string; data: string } }[] } }[]; error?: { message?: string }; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number } };
+    if (!r.ok) throw new Error('Gemini ' + r.status + ': ' + (j.error?.message || '').slice(0, 300));
+    const parts = j.candidates?.[0]?.content?.parts ?? [];
+    const img = parts.find((x) => x.inlineData?.data);
+    if (!img?.inlineData) throw new Error('Gemini chobi dey nai' + (parts.find((x) => x.text)?.text ? ': ' + parts.find((x) => x.text)!.text!.slice(0, 200) : ''));
+    recordOther('gemini', model, { prompt_tokens: j.usageMetadata?.promptTokenCount, completion_tokens: j.usageMetadata?.candidatesTokenCount }).catch(() => {});
+    return { data: Buffer.from(img.inlineData.data, 'base64'), mime: img.inlineData.mimeType || 'image/png', note: parts.find((x) => x.text)?.text };
+  }
+  const r = await fetch(p.base + '/images/generations', { method: 'POST', headers: headers(p, key), signal: AbortSignal.timeout(180000), body: JSON.stringify({ model, prompt, n: 1, ...(p.id === 'openai' ? {} : { response_format: 'b64_json' }) }) });
+  const j = (await r.json().catch(() => ({}))) as { data?: { b64_json?: string; url?: string }[]; error?: { message?: string } };
+  if (!r.ok) throw new Error(p.name + ' ' + r.status + ': ' + (j.error?.message || '').slice(0, 300));
+  const d = j.data?.[0];
+  if (d?.b64_json) return { data: Buffer.from(d.b64_json, 'base64'), mime: 'image/png' };
+  if (d?.url) { const f = await fetch(d.url); return { data: Buffer.from(await f.arrayBuffer()), mime: f.headers.get('content-type') || 'image/png' }; }
+  throw new Error(p.name + ' chobi dey nai');
+}
+
+/** Text (+ optional first-frame image URL) → video. xAI Grok Imagine: start, then poll until done (max ~12 min). */
+export async function generateVideo(pid: string, model: string, prompt: string, opts: { imageUrl?: string; duration?: number; aspect?: string; resolution?: string; onWait?: (s: string) => void } = {}): Promise<{ data: Buffer; mime: string; seconds?: number }> {
+  const p = provider(pid);
+  if (!p || p.id !== 'xai') throw new Error('Video ekhon Grok (xAI) diye hoy — video step e Grok model bachai korun');
+  const key = await cfg(p.key);
+  if (!key) throw new Error('xAI key nei — Admin → Integrations → "AI models" e boshan.');
+  const r = await fetch(p.base + '/videos/generations', { method: 'POST', headers: headers(p, key), signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({ model, prompt, duration: opts.duration ?? 6, aspect_ratio: opts.aspect ?? '9:16', resolution: opts.resolution ?? '720p', ...(opts.imageUrl ? { image: { url: opts.imageUrl } } : {}) }) });
+  const j = (await r.json().catch(() => ({}))) as { request_id?: string; error?: { message?: string } | string };
+  if (!r.ok || !j.request_id) throw new Error('Grok video ' + r.status + ': ' + String(typeof j.error === 'string' ? j.error : j.error?.message || '').slice(0, 300));
+  for (let i = 0; i < 145; i++) {
+    await new Promise((res) => setTimeout(res, 5000));
+    const s = await fetch(p.base + '/videos/' + j.request_id, { headers: headers(p, key), signal: AbortSignal.timeout(30000) }).then((x) => x.json()).catch(() => null) as { status?: string; video?: { url?: string; duration?: number; respect_moderation?: boolean }; error?: { message?: string } | string } | null;
+    if (!s) continue;
+    opts.onWait?.(s.status || 'pending');
+    if (s.status === 'done') {
+      if (!s.video?.url) throw new Error('Video moderation e atke geche (respect_moderation=false) — prompt bodlan');
+      const f = await fetch(s.video.url, { signal: AbortSignal.timeout(120000) });
+      recordOther('xai', model, null).catch(() => {});
+      return { data: Buffer.from(await f.arrayBuffer()), mime: 'video/mp4', seconds: s.video.duration };
+    }
+    if (s.status === 'failed' || s.status === 'expired') throw new Error('Grok video ' + s.status + (s.error ? ': ' + String(typeof s.error === 'string' ? s.error : s.error.message).slice(0, 200) : ''));
+  }
+  throw new Error('Video 12 minute e toiri hoy nai — abar chesta korun');
+}

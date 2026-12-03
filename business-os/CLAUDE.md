@@ -130,6 +130,15 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   status from data freshness + health). Module page `/workspace/kidscare/m/<id>`: KPIs, chart, table, FACT/HYPOTHESIS notes, Run now, "Bot ke dao"
   (bot_tasks carry `business`/`module`), and the full old screen below (LegacyFrame). Old `?tab=` links redirect to the module. Other businesses
   still use the tab view — copy this pattern for them next.
+- **Team tasks (multi-agent, Dec 2026):** `src/lib/agents/flow.ts` — ONE task, several agents, each on its own provider/model (`agent_flows`,
+  business-scoped). Steps run when their `needs` are done (independent ones in parallel); costly steps (`approval: true`, e.g. video) wait for the
+  owner's OK; earlier outputs feed later prompts (headings CAPTION / REEL SCRIPT / IMAGE PROMPT / VIDEO PROMPT / FINAL CAPTION, `section()`).
+  Template `social_post`: Strategist (Claude) → Script writer (ChatGPT) → Image maker (Gemini Nano Banana) ∥ Compliance checker (DeepSeek) →
+  Video maker (Grok Imagine, image-to-video, needs OK) ∥ Publisher (Social DRAFT, never publishes). Models are picked from the live lists.
+  Providers: `complete()`, `generateImage()` (Gemini generateContent IMAGE, or OpenAI-style /images/generations), `generateVideo()` (xAI
+  /videos/generations + poll) in `src/lib/ai/providers.ts`; files via `saveBuffer` (media volume, public /media). Runs in the worker as job
+  `agent_flow` — drained alongside the queue (never blocks it), one run per task. API `/api/agent-flows[/:id]` (run/approve/retry/skip/model).
+  UI: `/tasks` (tab "Team tasks") and `/tasks/team/<id>` (dependency columns, live).
 - **Bots (Rakazo, bots.easyfounder.si):** separate Dokploy compose `rakazo-bots` (Rakazo v0.18.0, Apache-2.0, published images,
   `infra/compose/docker-compose.standalone.yml` from github.com/elie222/rakazo). Rakazo owns the bots, their Docker computers
   (desktop + Chromium; 1 at a time, 1.5 GB, because the VPS has ~8 GB), memory, group chats and model connections (keys or

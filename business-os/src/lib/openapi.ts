@@ -18,6 +18,8 @@ export function openapi(origin: string) {
       schemas: { Doc: doc, Error: { type: 'object', properties: { error: { type: 'object', properties: { code: { type: 'string' }, message: { type: 'string' }, current_version: { type: ['integer', 'null'] } } } } } },
     },
     paths: {
+      '/api/agent-flows': { get: { summary: 'Multi-agent team tasks + templates', responses: { 200: ok({ type: 'object' }) } }, post: { summary: 'Create a team task from a template {template, business, goal, title?, run?}', responses: { 201: ok({ type: 'object' }) } } },
+      '/api/agent-flows/{id}': { get: { summary: 'One team task with every step', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: ok({ type: 'object' }) } }, post: { summary: 'run | approve | retry | skip | model {step, provider?, model?}', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: ok({ type: 'object' }) } }, delete: { summary: 'Delete a team task', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: ok({ type: 'object' }) } } },
       '/api/social/status': { get: { summary: 'Social publishing health: publish-loop heartbeat, every account token status, open alerts (?business=). For n8n dead-man checks and agents.', responses: { 200: ok({ type: 'object' }), 401: err } } },
       '/api/v1/me': { get: { summary: 'Who this key/session is', responses: { 200: ok({ type: 'object' }), 401: err } } },
       '/api/outreach/all': { get: { summary: 'Outreach CRM: prospects, settings and the activity log (?since=YYYY-MM-DD, default 120 days)', responses: { 200: ok({ type: 'object' }), 401: err } } },

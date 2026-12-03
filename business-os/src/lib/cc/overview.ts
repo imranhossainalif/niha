@@ -112,6 +112,11 @@ export async function overview(p: Principal) {
     .sort((a, b) => b.usd - a.usd);
   const usd = costs.reduce((a, c) => a + c.usd, 0);
 
+  const up = async (url: string) => { try { const r = await fetch(url, { signal: AbortSignal.timeout(4000), cache: 'no-store', redirect: 'manual' }); return r.status < 500; } catch { return false; } };
+  const [botUp, n8nUp] = await Promise.all([
+    botsRes.error === 'not_configured' ? up(rk.url + '/') : Promise.resolve(true),
+    n8n ? Promise.resolve(true) : up(((await cfg('N8N_URL')) || 'https://n8n.easyfounder.si').replace(/\/+$/, '') + '/healthz'),
+  ]);
   // --- connections (live map)
   type Conn = { id: string; name: string; kind: 'model' | 'bots' | 'tool' | 'data'; status: 'ok' | 'warn' | 'bad' | 'off'; detail: string };
   const h = new Map((health?.items ?? []).map((i) => [i.id, i]));
@@ -121,8 +126,8 @@ export async function overview(p: Principal) {
   };
   const connections: Conn[] = [
     fromHealth('anthropic', 'Claude (Anthropic)', 'model'),
-    { id: 'bots', name: 'Bot server', kind: 'bots', status: botsRes.error ? (botsRes.error === 'not_configured' ? 'off' : 'bad') : 'ok', detail: botsRes.error ? (botsRes.error === 'not_configured' ? 'API key not added yet' : botsRes.error) : `${botsRes.bots.length} bots live` },
-    { id: 'n8n', name: 'n8n', kind: 'tool', status: !n8n ? 'off' : n8n.error ? 'bad' : 'ok', detail: !n8n ? 'API key not added yet' : n8n.error ?? `${n8nActive} active workflows` },
+    { id: 'bots', name: 'Bot server', kind: 'bots', status: botsRes.error ? (botsRes.error === 'not_configured' ? (botUp ? 'warn' : 'off') : 'bad') : 'ok', detail: botsRes.error ? (botsRes.error === 'not_configured' ? (botUp ? 'online · add its API key in Admin to see the bots' : 'API key not added yet') : botsRes.error) : `${botsRes.bots.length} bots live` },
+    { id: 'n8n', name: 'n8n', kind: 'tool', status: !n8n ? (n8nUp ? 'warn' : 'off') : n8n.error ? 'bad' : 'ok', detail: !n8n ? (n8nUp ? 'online · add its API key in Admin to see workflows' : 'API key not added yet') : n8n.error ?? `${n8nActive} active workflows` },
     fromHealth('meta_page', 'Meta / Messenger', 'tool'),
     fromHealth('social', 'Social media', 'tool'),
     fromHealth('nuport', 'Nuport orders', 'data'),

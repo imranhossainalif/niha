@@ -19,23 +19,24 @@ export function ConnectionMap({ connections, bots, brain, icons }: { connections
   });
   const botNode = pos.find((p) => p.c.id === 'bots');
   const hov = pos.find((p) => p.c.id === hover);
-  const live = connections.filter((c) => c.status === 'ok').length;
+  const live = connections.filter((c) => c.status === 'ok' || c.status === 'warn').length;
   return (
     <div style={{ position: 'relative' }}>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Live connection map">
         <defs>
           <radialGradient id="cm-core" cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#4a4d48" /><stop offset="1" stopColor="#1c1d1b" /></radialGradient>
+          <radialGradient id="cm-shine" cx="35%" cy="30%" r="70%"><stop offset="0" stopColor="#fff" stopOpacity=".45" /><stop offset=".6" stopColor="#fff" stopOpacity="0" /></radialGradient>
           <filter id="cm-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
         </defs>
         <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke="var(--cc-line)" strokeDasharray="2 6" />
         {pos.map(({ c, x, y }, i) => {
           const d = `M${cx},${cy} Q${(cx + x) / 2 + (y - cy) * 0.15},${(cy + y) / 2 - (x - cx) * 0.15} ${x},${y}`;
-          const on = c.status === 'ok';
+          const on = c.status === 'ok' || c.status === 'warn';
           return (
             <g key={c.id} opacity={hover && hover !== c.id ? 0.35 : 1} style={{ transition: 'opacity .2s' }}>
               <path id={'cm-p-' + c.id} d={d} fill="none" stroke={COLOR[c.status]} strokeWidth={on ? 2 : 1.5} strokeDasharray={on ? undefined : '4 5'} opacity={on ? 0.55 : 0.8} />
               {on && [0, 1].map((k) => (
-                <circle key={k} r="3.6" fill={COLOR.ok} filter="url(#cm-glow)">
+                <circle key={k} r="3.6" fill={COLOR[c.status]} filter="url(#cm-glow)">
                   <animateMotion dur={`${2.2 + (i % 3) * 0.5}s`} repeatCount="indefinite" begin={`${k * 1.1 + i * 0.17}s`} keyPoints={k ? '1;0' : '0;1'} keyTimes="0;1" calcMode="linear"><mpath href={'#cm-p-' + c.id} /></animateMotion>
                 </circle>
               ))}
@@ -68,14 +69,15 @@ export function ConnectionMap({ connections, bots, brain, icons }: { connections
         )}
         {/* core */}
         <circle cx={cx} cy={cy} r="44" fill="var(--cc-green)" opacity=".12"><animate attributeName="r" values="40;52;40" dur="2.6s" repeatCount="indefinite" /><animate attributeName="opacity" values=".18;0;.18" dur="2.6s" repeatCount="indefinite" /></circle>
-        <circle cx={cx} cy={cy} r="38" fill="url(#cm-core)" />
-        <text x={cx} y={cy - 3} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#fff">EasyFounder</text>
+        <circle cx={cx} cy={cy} r="42" fill="url(#cm-core)" />
+        <text x={cx} y={cy - 3} textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">EasyFounder</text>
         <text x={cx} y={cy + 13} textAnchor="middle" fontSize="10.5" fill="#cfd2cc">{live}/{connections.length} live</text>
         {pos.map(({ c, x, y }) => (
           <g key={c.id} transform={`translate(${x} ${y})`} style={{ cursor: 'pointer' }} onMouseEnter={() => setHover(c.id)} onMouseLeave={() => setHover(null)}>
-            {c.status === 'ok' && <circle r="20" fill={COLOR.ok} opacity=".15"><animate attributeName="r" values="17;24;17" dur="2.4s" repeatCount="indefinite" /></circle>}
-            <circle r="17" fill="var(--cc-panel)" stroke={COLOR[c.status]} strokeWidth="2.5" />
-            <text textAnchor="middle" y="4.5" fontSize="12" fontWeight="800" fill={COLOR[c.status]}>{c.name.slice(0, 2).toUpperCase()}</text>
+            {(c.status === 'ok' || c.status === 'warn') && <circle r="20" fill={COLOR[c.status]} opacity=".15"><animate attributeName="r" values="17;24;17" dur="2.4s" repeatCount="indefinite" /></circle>}
+            <circle r="17" fill={c.status === 'off' ? 'var(--cc-panel)' : COLOR[c.status]} stroke={COLOR[c.status]} strokeWidth="2.5" />
+            <circle r="17" fill="url(#cm-shine)" opacity={c.status === 'off' ? 0 : 1} />
+            <text textAnchor="middle" y="4.5" fontSize="12" fontWeight="800" fill={c.status === 'off' ? COLOR.off : '#fff'}>{c.name.slice(0, 2).toUpperCase()}</text>
             <text textAnchor="middle" y={y > cy ? 33 : -25} fontSize="11" fontWeight="600" fill="var(--cc-fg)">{c.name}</text>
           </g>
         ))}
@@ -86,7 +88,7 @@ export function ConnectionMap({ connections, bots, brain, icons }: { connections
         </div>
       )}
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12, marginTop: 4 }} className="cc-muted">
-        {(['ok', 'warn', 'bad', 'off'] as const).map((s) => <span key={s} style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}><span style={{ width: 8, height: 8, borderRadius: 9, background: COLOR[s] }} />{{ ok: 'Live', warn: 'Check', bad: 'Error', off: 'Not connected' }[s]}</span>)}
+        {(['ok', 'warn', 'bad', 'off'] as const).map((s) => <span key={s} style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}><span style={{ width: 8, height: 8, borderRadius: 9, background: COLOR[s] }} />{{ ok: 'Live', warn: 'Online, key needed', bad: 'Error', off: 'Not connected' }[s]}</span>)}
         <span style={{ marginLeft: 'auto' }}>{pos.filter((p) => HREF[p.c.id]).map((p) => <Link key={p.c.id} href={HREF[p.c.id]} style={{ marginLeft: 10, textDecoration: 'underline' }}>{p.c.name}</Link>)}</span>
       </div>
     </div>

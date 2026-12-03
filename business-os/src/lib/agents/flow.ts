@@ -65,8 +65,10 @@ export async function newFlow(p: Principal, input: { template: string; business:
   if (input.template !== 'social_post') throw Object.assign(new Error('Template nai'), { status: 400, code: 'bad_request' });
   const [claude, gpt, banana, grokVideo, deepseek] = await Promise.all([
     pick('anthropic', [/^claude-sonnet-5-5$/, /^claude-sonnet/, /^claude-/]),
-    pick('openai', [/^gpt-5\.4-mini$/, /^gpt-5-mini$/, /^gpt-4\.1-mini$/, /^gpt-/]),
-    pick('gemini', [/^gemini-nano-banana-2\.1$/, /^gemini-3\.1-flash-image$/, /nano-banana/, /flash-image/, /image/], 'image'),
+    // ChatGPT through OpenRouter and images through Grok: the direct OpenAI account has no API credit and the Gemini key's free
+    // tier has no image quota (Dec 2026). Switch back per step with "Model bodlao" once those are topped up.
+    pick('openrouter', [/^openai\/gpt-5\.4-mini$/, /^openai\/gpt-5-mini$/, /^openai\/gpt-4\.1-mini$/, /^openai\//]),
+    pick('xai', [/^grok-imagine-image$/, /imagine-image/, /image/], 'image'),
     pick('xai', [/^grok-imagine-video-1\.5-lite$/, /^grok-imagine-video-1\.5$/, /^grok-imagine-video$/, /imagine-video/], 'video'),
     pick('deepseek', [/^deepseek-flash$/, /chat/, /./]),
   ]);
@@ -74,9 +76,9 @@ export async function newFlow(p: Principal, input: { template: string; business:
   const steps: FlowStep[] = [
     step({ id: 'strategy', agent: 'Strategist', role: 'Angle, audience, hook', kind: 'text', provider: 'anthropic', model: claude, needs: [],
       instruction: 'Plan this post: who exactly it is for, the single main message, 3 hook options (Bangla), the best format (Reel / carousel / photo) and why. Short bullet points.' }),
-    step({ id: 'script', agent: 'Script writer', role: 'Caption + reel script', kind: 'text', provider: 'openai', model: gpt, needs: ['strategy'],
+    step({ id: 'script', agent: 'Script writer', role: 'Caption + reel script', kind: 'text', provider: 'openrouter', model: gpt, needs: ['strategy'],
       instruction: 'Using the plan, write: 1) CAPTION: the Facebook/Instagram caption in Bangla (short paragraphs, 3-5 hashtags). 2) REEL SCRIPT: a 15-second reel, scene by scene. 3) IMAGE PROMPT: one English prompt for a photo-realistic square image (no text in the image, no logos). 4) VIDEO PROMPT: one English prompt for a 6-second vertical clip that animates that image. Use exactly these four headings.' }),
-    step({ id: 'image', agent: 'Image maker', role: 'Post er chobi', kind: 'image', provider: 'gemini', model: banana, needs: ['script'],
+    step({ id: 'image', agent: 'Image maker', role: 'Post er chobi', kind: 'image', provider: 'xai', model: banana, needs: ['script'],
       instruction: 'Make the image from the IMAGE PROMPT. Warm, natural light, Bangladeshi home kitchen, a mother feeding her baby; clean and trustworthy.' }),
     step({ id: 'review', agent: 'Compliance checker', role: 'Rules o bhul check', kind: 'review', provider: 'deepseek', model: deepseek, needs: ['script'],
       instruction: 'Check the CAPTION against the brand rules. Answer: VERDICT: PASS or FIX, then the list of problems, then FINAL CAPTION: the corrected Bangla caption (unchanged if PASS).' }),

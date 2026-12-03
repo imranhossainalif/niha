@@ -30,7 +30,7 @@ export const GET = handle(async (req: Request) => {
   const bySrc = new Map<string, { source: string; docs: number; chunks: number }>();
   for (const c of chunks) {
     const d = c.data as { src?: string; title?: string; chunks?: unknown[] };
-    const k = String(d.src || d.title || 'Unknown');
+    const k = String(d.title || d.src || 'Unknown');
     const x = bySrc.get(k) ?? { source: k, docs: 0, chunks: 0 };
     x.docs++; x.chunks += d.chunks?.length ?? 0; bySrc.set(k, x);
   }

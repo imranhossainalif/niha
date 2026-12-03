@@ -30,7 +30,8 @@ export async function auditHistory(p: Principal, limit = 300): Promise<AuditRow[
   for (const u of users) rows.push({ at: u.createdAt.toISOString(), who: 'owner', action: 'Added user', target: `${u.email} (${u.role})`, source: 'users' });
   // setting values are secrets: only the key name is shown, never the value
   for (const s of settings) rows.push({ at: s.updatedAt.toISOString(), who: s.updatedBy || 'system', action: 'Changed setting', target: s.key, source: 'settings' });
-  for (const j of jobs) if (j.createdBy && j.createdBy !== 'system') rows.push({ at: j.createdAt.toISOString(), who: j.createdBy, action: 'Ran job', target: j.kind, detail: j.status, source: 'jobs' });
+  // only jobs a person started; the worker's own schedule (created_by schedule/system/worker) is not an audit event
+  for (const j of jobs) if (j.createdBy && j.createdBy.includes('@')) rows.push({ at: j.createdAt.toISOString(), who: j.createdBy, action: 'Ran job', target: j.kind, detail: j.status, source: 'jobs' });
   for (const t of tasks) { const d = t.data as Record<string, string>; if (d.by && d.created_at) rows.push({ at: d.created_at, who: d.by, action: d.team ? 'Gave team task' : 'Gave bot task', target: (d.team ? d.team + ' via ' : '') + d.bot_name, detail: String(d.input || '').split('\n')[0].slice(0, 120), source: 'bots' }); }
   return rows.filter((r) => r.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }

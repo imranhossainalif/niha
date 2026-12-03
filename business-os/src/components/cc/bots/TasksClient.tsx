@@ -39,7 +39,7 @@ export function TasksClient() {
           {tasks.data && list.length === 0 && <div className="cc-empty">Kono task nai. "New Task" diye bot ba team ke kaj din.</div>}
           {list.map((t) => (
             <button key={t.id} className={'cc-row' + (cur?.id === t.id ? ' sel' : '')} style={{ width: '100%', border: 0, background: cur?.id === t.id ? undefined : 'transparent', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }} onClick={() => setSel(t.id)}>
-              <BotAvatar preset={avatarOf(s, { id: t.bot_id, name: t.bot_name })} size={34} />
+              <BotAvatar icon={avatarOf(s, { id: t.bot_id, name: t.bot_name })} size={34} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="cc-row-t" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.input.split('\n')[0]}</div>
                 <div className="cc-row-s" style={{ display: 'flex', gap: 10 }}>

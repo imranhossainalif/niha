@@ -14,3 +14,23 @@ describe('teamBrief', () => {
     expect(teamBrief({ name: 'T', members: ['A', 'B'] }, 'x')).not.toContain('Team purpose');
   });
 });
+
+import { beanKey, beanSvg, defaultBean, parseBean } from '../src/lib/bots/bean';
+describe('bean icons', () => {
+  it('round-trips keys and rejects unknown parts', () => {
+    const b = { color: 'pink', prop: 'mail', top: 'sprout' } as const;
+    expect(parseBean(beanKey(b))).toEqual(b);
+    expect(parseBean('bean:pink:rocket:sprout')).toBeNull();
+    expect(parseBean('<script>')).toBeNull();
+  });
+  it('picks a job tool from the bot name and a crown for the Brain', () => {
+    expect(defaultBean('Inbox Manager').prop).toBe('mail');
+    expect(defaultBean('Sales Agent').prop).toBe('megaphone');
+    expect(defaultBean('Brain', true)).toMatchObject({ top: 'crown', prop: 'bulb' });
+  });
+  it('renders a complete svg', () => {
+    const svg = beanSvg(defaultBean('Research'));
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect(svg.endsWith('</svg>')).toBe(true);
+  });
+});

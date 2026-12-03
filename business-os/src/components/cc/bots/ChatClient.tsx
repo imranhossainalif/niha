@@ -94,7 +94,7 @@ export function ChatClient() {
           const isBrain = b.name.toLowerCase() === s.brain.toLowerCase();
           return (
             <button key={b.id} className={'cc-nav' + (b.id === botId ? ' on' : '')} style={{ border: 0, background: b.id === botId ? undefined : 'transparent', cursor: 'pointer', textAlign: 'left', width: '100%' }} onClick={() => setBotId(b.id)}>
-              <BotAvatar preset={avatarOf(s, b)} size={24} />{b.name}{isBrain && <Brain size={14} strokeWidth={1.8} style={{ opacity: .6 }} />}{(msgs[b.id]?.length ?? 0) > 0 && <span className="cc-count">{Math.ceil((msgs[b.id]?.length ?? 0) / 2)}</span>}
+              <BotAvatar icon={avatarOf(s, b)} size={24} />{b.name}{isBrain && <Brain size={14} strokeWidth={1.8} style={{ opacity: .6 }} />}{(msgs[b.id]?.length ?? 0) > 0 && <span className="cc-count">{Math.ceil((msgs[b.id]?.length ?? 0) / 2)}</span>}
             </button>
           );
         })}
@@ -104,7 +104,7 @@ export function ChatClient() {
       <section className="cc-card" style={{ display: 'grid', gap: 16, minHeight: 600, alignContent: 'space-between' }}>
         <div style={{ display: 'grid', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {bot && s ? <BotAvatar preset={avatarOf(s, bot)} size={44} /> : <span className="cc-row-ic"><BotIc /></span>}
+            {bot && s ? <BotAvatar icon={avatarOf(s, bot)} size={44} /> : <span className="cc-row-ic"><BotIc /></span>}
             <div><div className="cc-row-t">{bot?.name ?? '—'}</div><div className="cc-row-s">Model, memory and computer are set on the bot server. This chat is the same chat as there.</div></div>
           </div>
           {list.length === 0 && bot && <div className="cc-empty">{bot.name} ke kichu bolun. Lomba kaj hole Tasks page theke task din — progress track hobe.</div>}
@@ -112,7 +112,7 @@ export function ChatClient() {
             <div key={i} className="cc-chat-msg" style={{ justifyContent: 'flex-end' }}><div className="cc-bubble" style={{ whiteSpace: 'pre-wrap', maxWidth: '80%' }}>{m.text}</div></div>
           ) : (
             <div key={i} className="cc-chat-msg">
-              {bot && s ? <BotAvatar preset={avatarOf(s, bot)} size={34} /> : <span className="cc-row-ic" style={{ width: 34, height: 34 }}><BotIc size={16} /></span>}
+              {bot && s ? <BotAvatar icon={avatarOf(s, bot)} size={34} /> : <span className="cc-row-ic" style={{ width: 34, height: 34 }}><BotIc size={16} /></span>}
               <div style={{ flex: 1, display: 'grid', gap: 6, minWidth: 0 }}>
                 <b>{m.bot}</b>
                 <div className="cc-answer" style={{ whiteSpace: 'pre-wrap', color: m.error ? 'var(--cc-red)' : undefined }}>{m.text || (busy && i === list.length - 1 ? 'Kaj korche…' : '')}</div>

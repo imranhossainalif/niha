@@ -36,7 +36,7 @@ export function AgentsClient() {
       {s?.connected && (
         <>
           <section className="cc-card" style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', background: 'var(--cc-dark)', color: 'var(--cc-dark-fg)', borderColor: 'var(--cc-dark)' }}>
-            {brain ? <button onClick={() => setIconFor(brain)} title="Change icon" style={{ border: 0, background: 'rgba(255,255,255,.12)', borderRadius: 16, padding: 6, cursor: 'pointer' }}><BotAvatar preset={avatarOf(s, brain)} size={52} /></button> : <span className="cc-stat-ic" style={{ background: 'rgba(255,255,255,.12)' }}><Brain /></span>}
+            {brain ? <button onClick={() => setIconFor(brain)} title="Change icon" style={{ border: 0, background: 'rgba(255,255,255,.12)', borderRadius: 16, padding: 6, cursor: 'pointer' }}><BotAvatar icon={avatarOf(s, brain)} size={52} /></button> : <span className="cc-stat-ic" style={{ background: 'rgba(255,255,255,.12)' }}><Brain /></span>}
             <div style={{ flex: 1, minWidth: 220 }}>
               <div style={{ fontSize: 18, fontWeight: 700 }}>{brain ? brain.name : s.brain} · Main Brain</div>
               <div style={{ opacity: 0.75, fontSize: 13.5 }}>{brain ? 'Controls every bot and team. Team tasks go through this bot; it splits the work, checks it and reports back.' : `No bot named "${s.brain}" yet. Create it on the bot server (see the setup note in Prompts) to run team tasks.`}</div>
@@ -55,7 +55,7 @@ export function AgentsClient() {
                 <tbody>
                   {others.map((b) => (
                     <tr key={b.id}>
-                      <td><div style={{ display: 'flex', gap: 12, alignItems: 'center' }}><button onClick={() => setIconFor(b)} title="Change icon (icon library)" style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer' }}><BotAvatar preset={avatarOf(s, b)} size={44} /></button><div><div className="cc-row-t">{b.name}</div><div className="cc-row-s">{b.space}</div></div></div></td>
+                      <td><div style={{ display: 'flex', gap: 12, alignItems: 'center' }}><button onClick={() => setIconFor(b)} title="Change icon (icon library)" style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer' }}><BotAvatar icon={avatarOf(s, b)} size={44} /></button><div><div className="cc-row-t">{b.name}</div><div className="cc-row-s">{b.space}</div></div></div></td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <Link className="cc-btn sm" href={'/chat?bot=' + encodeURIComponent(b.id)}><MessageSquare />Chat</Link>{' '}
                         <button className="cc-btn sm" onClick={() => setAssign({ bot: b })}><Send />Task</button>{' '}
@@ -75,7 +75,7 @@ export function AgentsClient() {
                   <span className="cc-row-ic"><Users /></span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="cc-row-t">{t.name}</div>
-                    <div style={{ display: 'flex', gap: 4, margin: '4px 0', flexWrap: 'wrap' }}>{t.members.map((id) => { const m = s.bots.find((b) => b.id === id); return m ? <span key={id} title={m.name}><BotAvatar preset={avatarOf(s, m)} size={26} /></span> : null; })}</div>
+                    <div style={{ display: 'flex', gap: 4, margin: '4px 0', flexWrap: 'wrap' }}>{t.members.map((id) => { const m = s.bots.find((b) => b.id === id); return m ? <span key={id} title={m.name}><BotAvatar icon={avatarOf(s, m)} size={26} /></span> : null; })}</div>
                     <div className="cc-row-s">{t.members.map((id) => s.bots.find((b) => b.id === id)?.name ?? '?').join(' · ')}</div>
                     {t.goal && <div className="cc-row-s" style={{ marginTop: 2 }}>{t.goal}</div>}
                   </div>
@@ -90,7 +90,7 @@ export function AgentsClient() {
       )}
 
       {assign && s && <AssignDialog target={assign} bots={s.bots} brainMissing={!brain} onClose={() => setAssign(null)} />}
-      {iconFor && s && <IconPicker bot={iconFor} current={avatarOf(s, iconFor).id} onClose={() => setIconFor(null)} onSaved={() => { setIconFor(null); bots.reload(); }} />}
+      {iconFor && s && <IconPicker bot={iconFor} current={avatarOf(s, iconFor)} onClose={() => setIconFor(null)} onSaved={() => { setIconFor(null); bots.reload(); }} />}
       {newTeam && s && <TeamDialog bots={s.bots} onClose={() => setNewTeam(false)} onSaved={() => { setNewTeam(false); teams.reload(); }} />}
     </>
   );

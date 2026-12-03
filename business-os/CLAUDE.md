@@ -80,6 +80,14 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   take one from another business (Disconnect first), and a Facebook login no longer drops every Page it can see into the open business — it opens a picker. Page tokens
   are also stored (`meta:page:<id>`) as a fallback. A Facebook login only covers the Pages ticked in its dialog; the callback flags connected Pages missing from it. UI styles: `src/components/social/social.css` (scoped `.sm`, dashboard fonts/colours).
   `/legal/privacy` and `/legal/terms` exist because TikTok/Google ask for them.
+  **Watchdog (Dec 2026):** `src/lib/social/watch.ts`, job `social_watch` every 15 min: checks every account's token (FB/IG page token + 1 read,
+  OAuth refresh 10 min early under a Postgres advisory lock in `getAccess` — rotating refresh tokens were logging accounts out when publish and
+  sync refreshed at once), pre-flight of posts due in the next 3 h (account broken / media missing), overdue scheduled posts, failed/partial posts,
+  and the publish-loop heartbeat (`system_health/social_loop`, written by the worker minute loop). Problems → `social_alerts` (one per key, resent
+  every 12 h while open, closed when fixed) + POST to `SOCIAL_ALERT_WEBHOOK` (n8n → phone). Account docs get `health` + `error`. The minute loop now
+  runs `publishDue` whenever `publishNeeded()` (due OR stuck OR retryable) — before, retries waited for another post to become due.
+  `GET /api/social/status` (API key) for n8n dead-man checks/agents. Only the worker publishes; n8n/agents alert, draft or report, never post.
+  Meta: the System User token (`META_SOCIAL_TOKEN`, never expires, assets assigned in Business Manager) is the primary path; Facebook Login is a backup.
 - **Outreach CRM (sidebar → Outreach, under Target & Goal):** native page `/outreach` (`src/components/outreach/*`, reuses the Social
   `.sm` styles) in its own permanent frame (`OUTREACH_JS` in `patches.ts`). Manual-assisted social outreach tracking — it never sends
   anything. Logic is pure and tested in `src/lib/outreach/core.ts`: a prospect has several `profiles` (platform, link, request sent /

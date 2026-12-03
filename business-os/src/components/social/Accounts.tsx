@@ -8,7 +8,7 @@ import { api, Avatar, compact, Modal, useToast, type Account } from './ui';
 import { bizName } from '@/lib/business';
 
 type Found = { network: 'facebook' | 'instagram'; ext_id: string; name: string; username?: string; picture?: string; followers?: number; page_id?: string };
-type Prov = { meta: boolean; metaApp: boolean; metaUser: boolean; youtube: boolean; tiktok: boolean; pinterest: boolean; linkedin: boolean; twitter: boolean };
+type Prov = { metaSystem?: boolean; meta: boolean; metaApp: boolean; metaUser: boolean; youtube: boolean; tiktok: boolean; pinterest: boolean; linkedin: boolean; twitter: boolean };
 const DESC: Record<Net, string> = {
   facebook: 'Page e post (chobi, album, video, link) · reach, react, comment, share',
   instagram: 'Chobi, Reel, Carousel · reach, like, save · competitor research',
@@ -73,12 +73,13 @@ export function Accounts({ business, accounts, canAdmin, onChange }: { business:
   const metaBtn = <button className="sm-btn primary" onClick={discover} disabled={busy === 'meta' || prov?.meta === false}>{busy === 'meta' ? <span className="sm-spin" /> : <Icon name="search" size={14} />}Page / Instagram khujun</button>;
   const metaDiscoverGhost = <button className="sm-btn" onClick={discover} disabled={busy === 'meta'}>{busy === 'meta' ? <span className="sm-spin" /> : <Icon name="search" size={14} />}Aro Page khujun</button>;
   const metaConnectBtn = <button className="sm-btn primary" onClick={() => oauth('meta')}><NetLogo net="facebook" size={16} />Facebook diye connect</button>;
-  const fbAction = prov?.metaApp
+  // System user token set: no Facebook login at all (never expires, one business never knocks out another)
+  const fbAction = prov?.metaSystem ? metaBtn : prov?.metaApp
     ? <div className="row" style={{ flexWrap: 'wrap' }}>{metaConnectBtn}{prov.meta && metaDiscoverGhost}</div>
     : prov?.meta === false
       ? <span className="sm-warn"><Icon name="alert" />Age Settings e Meta App ID boshan (nicher guide) — tarpor ek click ei connect hobe.</span>
       : metaBtn;
-  const igAction = prov?.metaApp ? metaConnectBtn : prov?.meta === false
+  const igAction = prov?.metaSystem ? metaBtn : prov?.metaApp ? metaConnectBtn : prov?.meta === false
     ? <span className="muted xs">Facebook er sathe eki connect — Facebook card theke connect korun.</span>
     : metaBtn;
   const ytBtn = prov?.youtube ? <button className="sm-btn primary" onClick={() => oauth('youtube')}><NetLogo net="youtube" size={16} />Google diye connect</button> : <span className="sm-warn"><Icon name="alert" />Age nicher "YouTube setup" korun (Google client ID lagbe).</span>;
@@ -102,7 +103,16 @@ export function Accounts({ business, accounts, canAdmin, onChange }: { business:
       <section className="sm-card stack">
         <h2>Ekbar setup: ki ki korte hobe</h2>
         <span className="muted sm-t">Protita platform er nijer app/permission lage. Ekbar korle bar bar lagbe na.</span>
-        <Guide net="facebook" title="Facebook + Instagram setup (one-click)">
+        <Guide net="facebook" title="Facebook + Instagram: System User token (best — kokhono disconnect hoy na)">
+          <li><b>Keno eta:</b> Facebook login er token 60 din por shesh hoy, ar ek business er jonno login korle onno business er Page er access chole jete pare. System User token er meyad nai, ar kon Page access pabe seta Business Manager e apni thik kore den — tai ei duita somossa ar hoy na.</li>
+          <li><a className="lnk" href="https://business.facebook.com/settings/system-users" target="_blank" rel="noreferrer">business.facebook.com → Settings → Users → System users</a> → <b>Add</b> → naam <i>EasyFounder</i>, role <b>Admin</b>.</li>
+          <li>Oi system user → <b>Assign assets</b> → <i>Pages</i>: <b>shob business er Page</b> (Kids Care BD, Insafia, …) → <i>Full control</i>. Tarpor <i>Instagram accounts</i> o same bhabe. Tarpor <i>Apps</i> → apnar Meta app → Full control.</li>
+          <li><b>Generate new token</b> → app bachai → <i>Token expiration</i>: <b>Never</b> → permission: <code>pages_show_list, pages_manage_posts, pages_read_engagement, read_insights, instagram_basic, instagram_content_publish, instagram_manage_insights, business_management</code> → Generate → copy.</li>
+          <li>Dashboard → Admin → Integrations → <i>Meta</i> → <b>Social media token</b> e paste → Save. (Token kokhono chat e paste korben na.)</li>
+          <li>Ekhane Facebook card e <b>"Page / Instagram khujun"</b> → ei business er Page ar Instagram tick → Connect. Protita business er page sudhu tar nijer workspace theke connect korun.</li>
+          <li><b>Notun Page pore add korle:</b> age Business Manager e system user ke oi Page assign korun, tarpor "Page / Instagram khujun".</li>
+        </Guide>
+        <Guide net="facebook" title="Facebook + Instagram setup (one-click login — backup upay)">
           <li><b>Instagram ke professional account banan:</b> Instagram app → Settings → <i>Account type and tools</i> → <i>Switch to professional account</i> → Business.</li>
           <li><b>Instagram ke Page er sathe link:</b> Facebook e Kids Care BD Page → Settings → <i>Linked accounts</i> → Instagram → Connect. (Ei duita Meta er niyom — app diyeo lage.)</li>
           <li><b>Settings e Meta App ID boshan:</b> Dashboard → Settings → <i>Meta (InboxPilot)</i> → <i>Meta App ID</i> — ID ta <a className="lnk" href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">developers.facebook.com/apps</a> → apnar app → <i>Settings → Basic</i> e paben. <i>App secret</i> o eki jaygay — jodi InboxPilot er jonno age theke bosano thake, ar lagbe na.</li>

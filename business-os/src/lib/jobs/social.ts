@@ -107,6 +107,28 @@ const STUCK_MIN = 20, RETRY_AFTER_MIN = 4, RETRY_MAX = 3, RETRY_WINDOW_H = 24;
  * Worker, every minute: publish scheduled posts whose time has come, give a post that was cut off mid-publish
  * (server restart/deploy) a clear failed state, and retry targets that failed only because of a network blink.
  */
+/**
+ * Is there publishing work? Due scheduled posts, posts stuck in 'publishing', or recent transient failures to retry.
+ * The worker checks this every minute — before, it only looked at due posts, so retries and stuck-post release
+ * waited until some other post became due (a reason posts "never went out").
+ */
+export async function publishNeeded(nowMs = Date.now()) {
+  const now = new Date(nowMs).toISOString();
+  const due = (await db().collection('social_posts').where('status', '==', 'scheduled').limit(500).get()).some((s) => String((s.data as SocialPost).scheduled_at || '9') <= now);
+  if (due) return true;
+  if ((await db().collection('social_posts').where('status', '==', 'publishing').limit(50).get()).some((s) => nowMs - Date.parse(s.updatedAt) >= STUCK_MIN * 60e3)) return true;
+  for (const st of ['failed', 'partial'] as const) {
+    for (const s of await db().collection('social_posts').where('status', '==', st).limit(200).get()) {
+      const post = s.data as SocialPost;
+      const at = Date.parse(post.scheduled_at || '');
+      if (!at || nowMs - at > RETRY_WINDOW_H * 3600e3) continue;
+      const bad = post.targets.filter((t) => t.status === 'failed');
+      if (bad.length && bad.every((t) => isTransient(t.error) && (t.attempts || 0) < RETRY_MAX && nowMs - Date.parse(t.at || '') > RETRY_AFTER_MIN * 60e3)) return true;
+    }
+  }
+  return false;
+}
+
 export async function publishDue(f?: Fetch) {
   const nowMs = Date.now(), now = new Date(nowMs).toISOString();
   // 1) cut off while publishing: a target left 'pending' may or may not have gone out — never re-send blindly

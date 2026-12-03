@@ -10,6 +10,7 @@ import { checkAll } from '../health';
 import { webSync } from '../inbox/web';
 import { processFile } from '../inbox/files';
 import { publishDue, socialIdeas, socialSync } from './social';
+import { socialWatch } from '../social/watch';
 
 export const JOBS: Record<string, (params: any) => Promise<unknown>> = {
   nuport_sync: () => nuportSync(),
@@ -25,6 +26,7 @@ export const JOBS: Record<string, (params: any) => Promise<unknown>> = {
   learning_nudge: () => learningNudge(),
   social_publish: () => publishDue(),
   social_sync: (p) => socialSync({ days: Number(p?.days) || 90 }),
+  social_watch: () => socialWatch(),
   social_ideas: (p) => socialIdeas(p?.business || 'kidscare'),
   inbox_web_sync: () => webSync(),
   inbox_file: (p) => processFile(String(p?.id || '')),

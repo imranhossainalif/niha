@@ -6,6 +6,7 @@
 // fails getAccess with "abar connect korun" and the owner reconnects with one click.
 import { createHash, randomBytes } from 'node:crypto';
 import { cfg, readSecret, saveSecret, type ConfigKey } from '../config';
+import { prisma } from '../prisma';
 import { META_SCOPES, metaAuthUrl, metaExchangeCode } from './meta';
 
 export type Provider = 'youtube' | 'tiktok' | 'meta' | 'pinterest' | 'linkedin' | 'twitter';
@@ -106,11 +107,29 @@ export const exchangeCode = async (p: Provider, code: string, origin: string, ve
 
 /** Valid access token for a connected account (doc id), refreshed when it is about to expire. */
 export async function getAccess(p: Provider, accountId: string, f?: typeof fetch): Promise<string> {
+  const fresh = (t: Tokens | null) => !!t && t.expires_at - Date.now() > 10 * 60e3;
+  const t0 = await readSecret<Tokens>('oauth:' + accountId);
+  if (!t0) throw new Error('Login token nai — Accounts e abar connect korun');
+  if (fresh(t0)) return t0.access_token;
+  // Refresh under a database lock: the publisher, the sync job and the watchdog can ask at the same moment, and
+  // providers that rotate refresh tokens (X, some TikTok apps) invalidate the old one — a double refresh logged the account out.
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'oauth:' + accountId}))`;
+    const t = await readSecret<Tokens>('oauth:' + accountId);
+    if (!t) throw new Error('Login token nai — Accounts e abar connect korun');
+    if (fresh(t)) return t.access_token; // someone else refreshed while we waited
+    if (!t.refresh_token) {
+      if (t.expires_at > Date.now() + 60e3) return t.access_token;
+      throw new Error('Login er meyad shesh — Accounts e abar connect korun');
+    }
+    const n = await tokenCall(p, { grant_type: 'refresh_token', refresh_token: t.refresh_token }, f);
+    await saveSecret('oauth:' + accountId, { ...t, ...n, refreshed_at: Date.now() });
+    return n.access_token;
+  }, { timeout: 60000, maxWait: 60000 });
+}
+
+/** Token expiry info (no refresh) for the watchdog. */
+export async function tokenInfo(accountId: string) {
   const t = await readSecret<Tokens>('oauth:' + accountId);
-  if (!t) throw new Error('Login token nai — Accounts e abar connect korun');
-  if (t.expires_at - Date.now() > 120e3) return t.access_token;
-  if (!t.refresh_token) throw new Error('Login er meyad shesh — Accounts e abar connect korun');
-  const n = await tokenCall(p, { grant_type: 'refresh_token', refresh_token: t.refresh_token }, f);
-  await saveSecret('oauth:' + accountId, { ...t, ...n });
-  return n.access_token;
+  return t ? { expires_at: t.expires_at, refreshable: !!t.refresh_token } : null;
 }

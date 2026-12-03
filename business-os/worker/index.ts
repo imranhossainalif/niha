@@ -3,6 +3,8 @@
 // so saving a key in Admin is enough (no restart). AI jobs cost API credits and only run with AI_JOBS=on.
 import cron from 'node-cron';
 import { drainQueue, runJob } from '../src/lib/jobs/runner';
+import { publishNeeded } from '../src/lib/jobs/social';
+import { heartbeat } from '../src/lib/social/watch';
 import { db } from '../src/lib/db';
 import { prisma } from '../src/lib/prisma';
 import { cfg, envVal, isOn, type ConfigKey } from '../src/lib/config';
@@ -34,13 +36,14 @@ async function main() {
   if (!isOn(envVal('BACKUP_DISABLED'))) schedule('10 3 * * *', 'backup');
   schedule('30 6 * * *', 'inbox_web_sync'); // AI re-reads the website every morning
   schedule('17 * * * *', 'health_check'); // API / connection status for Settings (hourly)
+  schedule('*/15 * * * *', 'social_watch'); // social watchdog: account tokens, pre-flight of the next 3 h, overdue/failed posts → alerts
   schedule('23 */3 * * *', 'social_sync'); // Facebook/Instagram posts, metrics, followers, competitors
   schedule('35 7 * * 3,6', 'social_ideas', ['ANTHROPIC_API_KEY'], undefined, { business: 'kidscare' }); // AI social plan, Wed + Sat
   // scheduled posts: checked every minute, a job row only when something was due
   cron.schedule('* * * * *', async () => {
     try {
-      const n = (await db().collection('social_posts').where('status', '==', 'scheduled').limit(500).get()).filter((s) => String(s.data.scheduled_at || '9') <= new Date().toISOString()).length;
-      if (n) await runJob('social_publish');
+      if (await publishNeeded()) await runJob('social_publish');
+      await heartbeat(); // proves the publish loop is alive (watchdog + n8n read it)
     } catch (e) { console.error('[worker] social_publish', e); }
   }, TZ);
   schedule('47 11 * * 6', 'growth_weekly', ['ANTHROPIC_API_KEY'], 'AI_JOBS', { business: 'kidscare' });

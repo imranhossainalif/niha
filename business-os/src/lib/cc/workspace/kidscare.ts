@@ -41,7 +41,7 @@ function freshness(date: string | null | undefined, today: string, maxDays = 2):
 
 const COLS = ['sales_daily', 'calls_daily', 'pl_kidscare', 'spend_import', 'daily_spend', 'fixed_costs', 'transactions', 'settings', 'pc_items', 'product_costing',
   'kc_packing', 'sales_team', 'goals', 'tasks', 'funnel_steps', 'ideas', 'comp_watch', 'comp_weekly', 'social_accounts', 'social_posts', 'ib_products', 'inbox_products',
-  'team', 'dues', 'playbooks', 'upcoming', 'bot_tasks', 'inbox_config'];
+  'team', 'dues', 'playbooks', 'upcoming', 'bot_tasks', 'inbox_config', 'social_alerts'];
 const KC_ONLY = new Set(['sales_daily', 'pl_kidscare', 'spend_import', 'kc_packing', 'sales_team', 'calls_daily', 'product_costing', 'inbox_config']);
 
 async function loadState(p: Principal): Promise<State> {
@@ -234,14 +234,18 @@ export async function kidscareCenter(p: Principal) {
   };
 
   const socialAcc = S.social_accounts ?? [];
+  const brokenAcc = socialAcc.filter((x) => x.health?.status === 'broken');
+  const socialAlerts = (S.social_alerts ?? []).filter((x) => x.open);
   const posts = S.social_posts ?? [];
   const posts30 = posts.filter((x) => String(x.published_at || x.scheduled_at || x.created_at || '') >= addDays(today, -30));
   const scheduled = posts.filter((x) => x.status === 'scheduled');
   const social: Module = {
     id: 'social', n: 10, dept: 'marketing', icon: 'Share2', name: 'Social media', sub: 'Facebook, Instagram, YouTube, TikTok post', tab: 'social', href: '/social/kidscare', job: 'social_sync',
-    status: socialAcc.length ? (scheduled.length ? 'live' : 'manual') : 'off', status_label: socialAcc.length ? `${socialAcc.length} account · ${scheduled.length} scheduled` : 'Account connect baki',
+    status: !socialAcc.length ? 'off' : brokenAcc.length || socialAlerts.some((x) => x.severity === 'bad') ? 'error' : scheduled.length ? 'live' : 'manual',
+    status_label: !socialAcc.length ? 'Account connect baki' : brokenAcc.length ? `${brokenAcc.length} account disconnect` : socialAlerts.length ? `${socialAlerts.length} alert` : `${socialAcc.length} account · ${scheduled.length} scheduled`,
     summary: socialAcc.length ? `Last 30 days ${posts30.length} post; ${scheduled.length} ta schedule kora.` : 'Kono social account connect kora nai — Social Media page e "Connect" koro.',
-    kpis: [{ l: 'Accounts', v: num(socialAcc.length) }, { l: 'Posts · 30d', v: num(posts30.length) }, { l: 'Scheduled', v: num(scheduled.length) }],
+    kpis: [{ l: 'Accounts', v: num(socialAcc.length), s: brokenAcc.length ? `${brokenAcc.length} disconnect` : undefined, tone: brokenAcc.length ? 'bad' : undefined }, { l: 'Posts · 30d', v: num(posts30.length) }, { l: 'Scheduled', v: num(scheduled.length) }, { l: 'Open alerts', v: num(socialAlerts.length), tone: socialAlerts.length ? 'bad' : undefined }],
+    table: socialAcc.length ? { title: 'Accounts · watchdog (proti 15 min)', head: ['Account', 'Platform', 'Status', 'Checked', 'Problem'], rows: socialAcc.map((x) => [x.name || x.id, x.network, x.health?.status === 'ok' ? 'OK' : x.health?.status === 'warn' ? 'Shiggiri shesh' : x.health?.status === 'broken' ? 'Disconnect' : 'Check hoy nai', x.health?.checked_at ? String(x.health.checked_at).slice(0, 16).replace('T', ' ') : '—', x.health?.error || '']) } : undefined,
     updated: posts.map((x) => x.updated_at).filter(Boolean).sort().at(-1) ?? null, source: 'Social Media (native)',
     fix: socialAcc.length ? undefined : { label: 'Account connect koro', href: '/social/kidscare' },
   };
@@ -417,6 +421,7 @@ export async function kidscareCenter(p: Principal) {
     if (!m.fix && !m.job) continue;
     decisions.push({ id: 'data:' + m.id, kind: 'data', title: `${m.name}: ${m.status_label}`, text: m.notes?.find((n) => n.kind === 'FACT')?.text || m.summary, module: m.id, at: m.updated, action: m.fix ? { label: m.fix.label, href: m.fix.href } : { label: 'Run now', job: m.job } });
   }
+  for (const a of socialAlerts) decisions.push({ id: 'social:' + a.key, kind: 'data', title: a.title, text: a.message, module: 'social', at: a.first_at, action: { label: 'Social e thik koro', href: '/social/kidscare' } });
   if (overdue.length) decisions.push({ id: 'goal:overdue', kind: 'goal', title: `${overdue.length} ta task deadline par hoye geche`, text: overdue.slice(0, 3).map((t) => t.title).join(' · '), module: 'operations', action: { label: 'Dekho', href: '/workspace/kidscare/m/operations' } });
 
   const counts = { live: all.filter((m) => m.status === 'live').length, manual: all.filter((m) => m.status === 'manual').length, stale: all.filter((m) => m.status === 'stale').length, off: all.filter((m) => m.status === 'off' || m.status === 'error').length, needs: decisions.length };

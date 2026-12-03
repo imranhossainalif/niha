@@ -12,6 +12,7 @@ export const WORKER_SCHEDULE = [
   { kind: 'inbox_web_sync', name: 'Website re-read (InboxPilot)', when: 'Daily 06:30', desc: 'AI re-reads the website + shop prices', needs: '' },
   { kind: 'health_check', name: 'Connection health check', when: 'Every hour at :17', desc: 'Checks every API and service', needs: '' },
   { kind: 'social_sync', name: 'Social media sync', when: 'Every 3 hours', desc: 'Posts, insights, followers, competitors', needs: '' },
+  { kind: 'social_watch', name: 'Social watchdog', when: 'Every 15 minutes', desc: 'Account login check, next-3-hour pre-flight, overdue/failed post alerts → n8n', needs: '' },
   { kind: 'social_publish', name: 'Scheduled posts', when: 'Every minute (when due)', desc: 'Publishes scheduled social posts', needs: '' },
   { kind: 'social_ideas', name: 'AI social plan', when: 'Wed + Sat 07:35', desc: 'Claude plans Kids Care posts', needs: 'ANTHROPIC_API_KEY' },
   { kind: 'growth_weekly', name: 'Weekly growth report', when: 'Sat 11:47 (AI_JOBS=on)', desc: 'Kids Care growth engine', needs: 'AI_JOBS' },

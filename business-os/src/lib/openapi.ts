@@ -18,6 +18,7 @@ export function openapi(origin: string) {
       schemas: { Doc: doc, Error: { type: 'object', properties: { error: { type: 'object', properties: { code: { type: 'string' }, message: { type: 'string' }, current_version: { type: ['integer', 'null'] } } } } } },
     },
     paths: {
+      '/api/social/status': { get: { summary: 'Social publishing health: publish-loop heartbeat, every account token status, open alerts (?business=). For n8n dead-man checks and agents.', responses: { 200: ok({ type: 'object' }), 401: err } } },
       '/api/v1/me': { get: { summary: 'Who this key/session is', responses: { 200: ok({ type: 'object' }), 401: err } } },
       '/api/outreach/all': { get: { summary: 'Outreach CRM: prospects, settings and the activity log (?since=YYYY-MM-DD, default 120 days)', responses: { 200: ok({ type: 'object' }), 401: err } } },
       '/api/outreach/prospects': { post: { summary: 'Add a prospect (409 + the existing one when a profile link/email/phone matches, unless force=true)', responses: { 201: ok({ type: 'object' }), 409: err } } },

@@ -12,6 +12,8 @@ export const CONFIG_FIELDS = [
   { key: 'RAKAZO_URL', label: 'Bot server address (Rakazo)', group: 'AI bots (Rakazo)', secret: false, help: 'default https://bots.easyfounder.si' },
   { key: 'RAKAZO_API_KEY', label: 'Bot server API key', group: 'AI bots (Rakazo)', secret: true, help: 'bots.easyfounder.si → Settings → API keys → Create key (shown once)' },
   { key: 'RAKAZO_BRAIN_BOT', label: 'Brain bot name (controls teams)', group: 'AI bots (Rakazo)', secret: false, help: 'default Brain' },
+  { key: 'N8N_URL', label: 'n8n address', group: 'n8n (automations)', secret: false, help: 'default https://n8n.easyfounder.si' },
+  { key: 'N8N_API_KEY', label: 'n8n API key', group: 'n8n (automations)', secret: true, help: 'n8n → Settings → n8n API → Create an API key' },
   { key: 'WEBSITE_URL', label: 'Prothom website (AI porbe)', group: 'AI knowledge', secret: false, help: 'https://… — AI customer er proshner uttor ei site theke dey; protidin nijei abar pore' },
   { key: 'WEBSITE_URL_2', label: 'Second website / shop (shob product, variation, dam)', group: 'AI knowledge', secret: false, help: 'https://… — product, variation ar dam ekhan theke nijei sync hoy' },
   { key: 'META_APP_ID', label: 'Meta App ID (one-click social connect er jonno)', group: 'Meta (InboxPilot)', secret: false, help: 'Meta app → Settings → Basic → App ID; app secret nichei ache' },

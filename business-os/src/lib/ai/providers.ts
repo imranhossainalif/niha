@@ -146,7 +146,7 @@ export async function complete(pid: string, model: string, messages: ChatMsg[], 
     recordUsage(model, j.usage).catch(() => {});
     return { text: (j.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join(''), input: j.usage?.input_tokens ?? 0, output: j.usage?.output_tokens ?? 0 };
   }
-  const r = await fetch(p.base + '/chat/completions', { method: 'POST', headers: headers(p, key), signal, body: JSON.stringify({ model, messages: system ? [{ role: 'system', content: system }, ...convo] : convo }) });
+  const r = await fetch(p.base + '/chat/completions', { method: 'POST', headers: headers(p, key), signal, body: JSON.stringify({ model, messages: system ? [{ role: 'system', content: system }, ...convo] : convo, ...(p.id === 'openai' ? { max_completion_tokens: opts.maxTokens ?? 4000 } : { max_tokens: opts.maxTokens ?? 4000 }) }) });
   const j = (await r.json().catch(() => ({}))) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string } | string };
   if (!r.ok) throw new Error(p.name + ' ' + r.status + ': ' + String(typeof j.error === 'string' ? j.error : j.error?.message || '').slice(0, 300));
   recordOther(p.id, model, j.usage ?? null).catch(() => {});

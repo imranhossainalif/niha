@@ -77,7 +77,8 @@ export async function kidscareCenter(p: Principal) {
   const lastCall = calls.at(-1);
   const fresCalls = freshness(lastCall?.date, today);
   const live = get('sales_team', 'live_calls') ?? {};
-  const todayReps: R[] = Array.isArray(live.today) ? live.today : [];
+  const todayRows: R[] = Array.isArray(live.today) ? live.today : [];
+  const todayReps = todayRows.filter((r) => String(r.name).toLowerCase() !== 'total');
   const pipeline: R[] = Array.isArray(live.pipeline) ? live.pipeline : [];
   const callTarget = (Number(sprint.rep_calls_day) || 0) * (reps.length || todayReps.length);
   const callsMonth = calls.filter((r) => String(r.date).startsWith(month));
@@ -125,15 +126,15 @@ export async function kidscareCenter(p: Principal) {
     status: fresCalls.tone, status_label: fresCalls.label,
     summary: lastCall ? `${live.today_label || short(lastCall.date)}: ${num(lastCall.calls)} call · ${num(lastCall.received)} receive (${pct(lastCall.received / (lastCall.calls || 1))}) · ${num(lastCall.orders)} order.` : 'Call sheet theke data ase nai.',
     kpis: [
-      { l: 'Calls today', v: num(lastCall?.calls), s: callTarget ? `target ${num(callTarget)}` : undefined, tone: callTarget && lastCall ? (lastCall.calls >= callTarget ? 'good' : 'warn') : undefined },
+      { l: 'Calls · ' + (lastCall ? short(lastCall.date) : '—'), v: num(lastCall?.calls), s: callTarget ? `target ${num(callTarget)}` : undefined, tone: callTarget && lastCall ? (lastCall.calls >= callTarget ? 'good' : 'warn') : undefined },
       { l: 'Received', v: num(lastCall?.received), s: pct((lastCall?.received || 0) / (lastCall?.calls || 1)) },
-      { l: 'Orders today', v: num(lastCall?.orders), s: sprint.orders_day_team ? `target ${sprint.orders_day_team}` : undefined },
+      { l: 'Orders · ' + (lastCall ? short(lastCall.date) : '—'), v: num(lastCall?.orders), s: sprint.orders_day_team ? `target ${sprint.orders_day_team}` : undefined },
       { l: 'Calls this month', v: num(sum(callsMonth, (r) => r.calls)), s: `${num(sum(callsMonth, (r) => r.orders))} order` },
     ],
     updated: lastCall?.asof ?? null, source: 'Call sheet → calls_daily (every ~30 min)',
     chart: { title: 'Calls per day · last 14 days', labels: last14.map((r) => short(r.date)), values: last14.map((r) => Number(r.calls) || 0) },
-    table: todayReps.length ? { title: 'Today by rep · ' + (live.today_label || ''), head: ['Rep', 'Calls', 'Target', 'Received', 'Orders', 'Conv.', 'Leads due today', 'Overdue'], rows: todayReps.map((r) => { const pl = pipeline.find((x) => x.name === r.name) ?? {}; return [r.name, num(r.calls), num(r.target), num(r.received), num(r.orders), (r.conv_pct ?? 0) + '%', num(pl.due_today), num(pl.overdue)]; }) } : undefined,
-    notes: todayReps.filter((r) => r.target && r.calls < r.target).length ? [{ kind: 'FACT', text: `${todayReps.filter((r) => r.target && r.calls < r.target).map((r) => r.name).join(', ')} ajker call target er niche.` }] : [],
+    table: todayReps.length ? { title: 'By rep · ' + (live.today_label || ''), head: ['Rep', 'Calls', 'Target', 'Received', 'Orders', 'Conv.', 'Leads due today', 'Overdue'], rows: todayRows.map((r) => { const pl = pipeline.find((x) => x.name === r.name) ?? {}; return [r.name, num(r.calls), num(r.target), num(r.received), num(r.orders), (r.conv_pct ?? 0) + '%', num(pl.due_today), num(pl.overdue)]; }) } : undefined,
+    notes: todayReps.filter((r) => r.target && r.calls < r.target).length ? [{ kind: 'FACT', text: `${todayReps.filter((r) => r.target && r.calls < r.target).map((r) => r.name).join(', ')} er call target er niche (${live.today_label || ''}).` }] : [],
   };
 
   const growth: Module = {

@@ -116,6 +116,11 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   `RAKAZO_API_KEY` (`src/lib/bots/rakazo.ts`): bot list, chat stream, task API. Our side stores `bot_tasks` and `bot_teams`
   (`src/lib/bots/store.ts`, routes `/api/bots/*`, owner/admin only). A team task goes to the Brain bot (`RAKAZO_BRAIN_BOT`,
   default "Brain") with `teamBrief()`, and the Brain bot messages the members. OpenBot was not used: PolyForm Noncommercial.
+- **Direct models (Universal Chat):** `src/lib/ai/providers.ts` — OpenAI, DeepSeek, Gemini, xAI, OpenRouter (OpenAI-compatible) and
+  Anthropic, keys in Admin → Integrations "AI models (Universal Chat)". Model lists are read live from each provider's /models (10 min
+  cache; never hard-code names). `/api/models` (list) and `/api/models/chat` (stream, normalised to OpenAI SSE). Token use goes to
+  `system_usage/<provider>_<YYYY-MM>` (Anthropic: `recordUsage`). Health checks `openai/deepseek/gemini/xai/openrouter`; saving keys runs
+  `checkAll()` so the dashboard map updates at once. Bots still take their models from the bot server (Rakazo Settings → Models).
 - **Config:** `src/lib/config.ts` — `await cfg('KEY')` = env var, else the value saved in Admin → Integrations
   (`app_settings`, AES-256-GCM with a key from AUTH_SECRET, 30 s cache). Use it for every integration key; never read
   those from `process.env` directly. The worker checks keys at run time, so saving in Admin needs no restart.

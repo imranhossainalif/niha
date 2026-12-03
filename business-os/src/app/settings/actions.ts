@@ -17,7 +17,7 @@ export async function saveKeysAction(fd: FormData) {
     else if (v) vals[f.key] = f.key === 'GOOGLE_SERVICE_ACCOUNT_JSON' || !f.secret ? v : v.replace(/\s+/g, '');
   }
   await saveConfig(vals, p.email);
-  if (back === '/settings') await checkAll().catch(() => null); // show the effect of a new key at once
+  await checkAll().catch(() => null); // show the effect of a new key at once (dashboard map, Integrations)
   revalidatePath(back);
   redirect(back + '?msg=saved');
 }

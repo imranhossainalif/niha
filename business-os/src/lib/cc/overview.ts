@@ -126,6 +126,9 @@ export async function overview(p: Principal) {
   };
   const connections: Conn[] = [
     fromHealth('anthropic', 'Claude (Anthropic)', 'model'),
+    ...(['openai', 'deepseek', 'gemini', 'xai', 'openrouter'] as const)
+      .filter((id) => h.get(id) && h.get(id)!.status !== 'off')
+      .map((id) => fromHealth(id, { openai: 'ChatGPT', deepseek: 'DeepSeek', gemini: 'Gemini', xai: 'Grok', openrouter: 'OpenRouter' }[id], 'model')),
     { id: 'bots', name: 'Bot server', kind: 'bots', status: botsRes.error ? (botsRes.error === 'not_configured' ? (botUp ? 'warn' : 'off') : 'bad') : 'ok', detail: botsRes.error ? (botsRes.error === 'not_configured' ? (botUp ? 'online · add its API key in Admin to see the bots' : 'API key not added yet') : botsRes.error) : `${botsRes.bots.length} bots live` },
     { id: 'n8n', name: 'n8n', kind: 'tool', status: !n8n ? (n8nUp ? 'warn' : 'off') : n8n.error ? 'bad' : 'ok', detail: !n8n ? (n8nUp ? 'online · add its API key in Admin to see workflows' : 'API key not added yet') : n8n.error ?? `${n8nActive} active workflows` },
     fromHealth('meta_page', 'Meta / Messenger', 'tool'),

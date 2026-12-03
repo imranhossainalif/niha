@@ -34,3 +34,17 @@ describe('bean icons', () => {
     expect(svg.endsWith('</svg>')).toBe(true);
   });
 });
+
+import { PROVIDERS } from '../src/lib/ai/providers';
+describe('model providers', () => {
+  const f = (id: string) => PROVIDERS.find((p) => p.id === id)!.filter;
+  it('keeps chat models and drops audio/image/embedding ones', () => {
+    expect(f('openai')('gpt-4.1')).toBe(true);
+    expect(f('openai')('o3-mini')).toBe(true);
+    expect(f('openai')('gpt-4o-realtime-preview')).toBe(false);
+    expect(f('openai')('text-embedding-3-small')).toBe(false);
+    expect(f('gemini')('gemini-2.5-pro')).toBe(true);
+    expect(f('gemini')('text-embedding-004')).toBe(false);
+    expect(f('anthropic')('claude-opus-5-5')).toBe(true);
+  });
+});

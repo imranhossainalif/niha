@@ -16,7 +16,7 @@ const MAIN: Item[] = [
   { href: '/tasks', label: 'Tasks', icon: ListChecks },
   { href: '/workflows', label: 'Workflows', icon: Workflow },
   { href: '/automations', label: 'Automations', icon: Zap },
-  { href: '/approvals', label: 'Approvals', icon: ShieldCheck, count: '8' },
+  { href: '/approvals', label: 'Approvals', icon: ShieldCheck },
 ];
 const SECTIONS: { title: string; items: Item[] }[] = [
   { title: 'Knowledge', items: [

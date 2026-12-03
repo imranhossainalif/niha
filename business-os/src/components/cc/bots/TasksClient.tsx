@@ -13,21 +13,21 @@ const FILTERS: [string, (t: Task) => boolean][] = [
 const icon = (s: Task['status']) => s === 'completed' ? <CheckCircle2 size={18} color="var(--cc-green)" /> : s === 'working' ? <Loader2 size={18} color="var(--cc-blue)" /> : s === 'needs_input' ? <HelpCircle size={18} color="var(--cc-amber)" /> : s === 'failed' ? <AlertCircle size={18} color="var(--cc-red)" /> : <XCircle size={18} className="cc-muted" />;
 const box: React.CSSProperties = { width: '100%', border: '1px solid var(--cc-line)', borderRadius: 12, padding: '10px 12px', font: 'inherit', background: 'var(--cc-panel)', color: 'inherit' };
 
-export function TasksClient() {
+export function TasksClient({ initialFilter = 'All', title = 'Tasks', sub }: { initialFilter?: string; title?: string; sub?: string } = {}) {
   const bots = useLoad(useCallback(() => api.bots(), []));
   const teams = useLoad(useCallback(() => api.teams(), []));
   const tasks = useLoad(useCallback(() => api.tasks(), []), 10000);
-  const [filter, setFilter] = useState('All');
+  const [filter, setFilter] = useState(initialFilter);
   const [sel, setSel] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const s = bots.data;
   const list = useMemo(() => (tasks.data ?? []).filter(FILTERS.find((f) => f[0] === filter)![1]), [tasks.data, filter]);
   const cur = (tasks.data ?? []).find((t) => t.id === sel) ?? list[0];
 
-  if (s && !s.connected) return <><Head onNew={() => {}} onRefresh={() => {}} /><Setup s={s} /></>;
+  if (s && !s.connected) return <><Head title={title} sub={sub} onNew={() => {}} onRefresh={() => {}} /><Setup s={s} /></>;
   return (
     <>
-      <Head onNew={() => setCreating(true)} onRefresh={tasks.reload} />
+      <Head title={title} sub={sub} onNew={() => setCreating(true)} onRefresh={tasks.reload} />
       <div className="cc-tabs">
         {FILTERS.map(([f, fn]) => <button key={f} className={f === filter ? 'on' : ''} onClick={() => setFilter(f)}>{f} ({(tasks.data ?? []).filter(fn).length})</button>)}
       </div>
@@ -57,10 +57,10 @@ export function TasksClient() {
   );
 }
 
-function Head({ onNew, onRefresh }: { onNew: () => void; onRefresh: () => void }) {
+function Head({ title, sub, onNew, onRefresh }: { title: string; sub?: string; onNew: () => void; onRefresh: () => void }) {
   return (
     <div className="cc-head">
-      <div><h1>Tasks</h1><p>Give a bot or a whole team a job; follow it here until it is done.</p></div>
+      <div><h1>{title}</h1><p>{sub ?? 'Give a bot or a whole team a job; follow it here until it is done.'}</p></div>
       <div style={{ display: 'flex', gap: 10 }}><button className="cc-btn" onClick={onRefresh}><RefreshCw />Refresh</button><button className="cc-btn dark" onClick={onNew}><Plus />New Task</button></div>
     </div>
   );

@@ -139,7 +139,8 @@ export function TeamClient() {
 }
 
 // ---------------- Servers
-type Srv = { cpu: number; cores: number; load: number[]; mem: { total: number; used: number }; disk: { total: number; used: number }; uptime: number; healthy: boolean; services: { id: string; name: string; status: 'ok' | 'warn' | 'bad' | 'off'; ms: number | null; detail: string }[] };
+type HV = { vm: { id: number; hostname: string; state: string; plan: string | null; cpus: number | null; memory_mb: number | null; disk_mb: number | null; ip: string | null }; latest: { at: string | null; cpu: number | null; ram_mb: number | null; disk_gb: number | null; uptime_s: number | null; in_bytes: number | null; out_bytes: number | null }; series: { t: number; cpu: number | null; ram_mb: number | null }[] };
+type Srv = { hostinger?: HV | { error: string } | null; cpu: number; cores: number; load: number[]; mem: { total: number; used: number }; disk: { total: number; used: number }; uptime: number; healthy: boolean; services: { id: string; name: string; status: 'ok' | 'warn' | 'bad' | 'off'; ms: number | null; detail: string }[] };
 const gb = (b: number) => (b / 1024 ** 3).toFixed(1);
 export function ServersClient() {
   const r = useJson<Srv>('/api/cc/server', 5000);
@@ -157,13 +158,14 @@ export function ServersClient() {
       <Head title="Servers" sub="Hostinger VPS (Dokploy). Live, every 5 seconds." onRefresh={r.load}><a className="cc-btn dark" href="http://189.31.42.82:3000" target="_blank" rel="noreferrer"><ExternalLink />Open Dokploy</a></Head>
       {r.error && <div className="cc-empty">{r.error}</div>}
       <div className="cc-g4">
-        <StatCard icon={Cpu} l={`CPU · ${s?.cores ?? '…'} cores`} v={s ? s.cpu.toFixed(0) + '%' : '…'} t="green" />
+        <StatCard icon={Cpu} l={`CPU now · ${s?.cores ?? '…'} cores`} v={s ? s.cpu.toFixed(0) + '%' : '…'} t="green" />
         <StatCard icon={MemoryStick} l="RAM" v={s ? `${gb(s.mem.used)} / ${gb(s.mem.total)} GB` : '…'} t="blue" />
         <StatCard icon={HardDrive} l="Disk" v={s ? `${gb(s.disk.used)} / ${gb(s.disk.total)} GB` : '…'} t="violet" />
         <StatCard icon={ServerIc} l="Uptime" v={s ? `${Math.floor(s.uptime / 86400)}d ${Math.floor((s.uptime % 86400) / 3600)}h` : '…'} t="grey" />
       </div>
+      <HostingerCard h={s?.hostinger} />
       <div className="cc-split-r">
-        <section className="cc-card"><div className="cc-card-head"><h2>CPU & RAM (last 5 min)</h2><div style={{ display: 'flex', gap: 12, fontSize: 12.5 }}><span><b style={{ color: '#3fae5c' }}>●</b> CPU</span><span><b style={{ color: '#3266d6' }}>●</b> RAM</span></div></div>
+        <section className="cc-card"><div className="cc-card-head"><h2>CPU & RAM (live, last 5 min)</h2><div style={{ display: 'flex', gap: 12, fontSize: 12.5 }}><span><b style={{ color: '#3fae5c' }}>●</b> CPU</span><span><b style={{ color: '#3266d6' }}>●</b> RAM</span></div></div>
           <svg viewBox="0 0 600 120" style={{ width: '100%', height: 'auto', background: 'var(--cc-soft)', borderRadius: 12 }} preserveAspectRatio="none">
             {[25, 50, 75].map((g) => <line key={g} x1="0" x2="600" y1={120 - g * 1.2} y2={120 - g * 1.2} stroke="var(--cc-line)" strokeDasharray="3 4" />)}
             {line('ram', '#3266d6')}{line('cpu', '#3fae5c')}
@@ -179,5 +181,42 @@ export function ServersClient() {
         </section>
       </div>
     </>
+  );
+}
+
+function HostingerCard({ h }: { h: HV | { error: string } | null | undefined }) {
+  if (h === undefined) return null;
+  if (h === null) return (
+    <section className="cc-card" style={{ background: 'var(--cc-amber-soft)', borderColor: '#f0d49a' }}>
+      <b>Hostinger er hisab ekhono connect kora nai.</b>
+      <div className="cc-row-s" style={{ marginTop: 6 }}>hPanel → VPS → <b>API</b> (left menu) → Generate token → copy → <Link href="/admin" style={{ textDecoration: 'underline' }}>Admin → Integrations → Hostinger VPS</Link> e paste kore Save. Tahole hPanel er moto CPU/RAM/disk/traffic ekhane dekhabe.</div>
+    </section>
+  );
+  if ('error' in h) return <section className="cc-card"><b>Hostinger API</b><div className="cc-row-s" style={{ color: 'var(--cc-red)', marginTop: 6 }}>{h.error}</div></section>;
+  const W = 600, H = 140, n = h.series.length;
+  const x = (i: number) => (n <= 1 ? 0 : (i / (n - 1)) * W);
+  const memMax = h.vm.memory_mb || Math.max(1, ...h.series.map((p) => p.ram_mb ?? 0));
+  const path = (f: (p: HV['series'][number]) => number | null) => h.series.map((p, i) => { const v = f(p); return v === null ? '' : `${i && h.series[i - 1] && f(h.series[i - 1]) !== null ? 'L' : 'M'}${x(i)},${H - (Math.min(100, v) / 100) * H}`; }).join(' ');
+  const mb = (b: number | null) => (b === null ? '—' : b > 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : (b / 1048576).toFixed(0) + ' MB');
+  return (
+    <section className="cc-card">
+      <div className="cc-card-head">
+        <div><h2>Hostinger · {h.vm.plan ?? h.vm.hostname}</h2><div className="cc-row-s">{h.vm.hostname} · {h.vm.ip ?? ''} · {h.vm.cpus ?? '?'} vCPU · {h.vm.memory_mb ? (h.vm.memory_mb / 1024).toFixed(0) + ' GB RAM' : ''} · {h.vm.disk_mb ? (h.vm.disk_mb / 1024).toFixed(0) + ' GB disk' : ''}</div></div>
+        <Badge tone={h.vm.state === 'running' ? 'green' : 'amber'} dot>{h.vm.state}</Badge>
+      </div>
+      <div className="cc-g4" style={{ marginBottom: 12 }}>
+        {[['CPU', h.latest.cpu !== null ? h.latest.cpu + '%' : '—'], ['RAM', h.latest.ram_mb !== null ? (h.latest.ram_mb / 1024).toFixed(1) + ' GB' : '—'], ['Disk', h.latest.disk_gb !== null ? h.latest.disk_gb + ' GB' : '—'], ['Traffic in / out', mb(h.latest.in_bytes) + ' / ' + mb(h.latest.out_bytes)]].map(([k, v]) => (
+          <div key={k} style={{ background: 'var(--cc-soft)', borderRadius: 12, padding: '10px 12px' }}><div className="cc-row-s">{k}</div><b style={{ fontSize: 18 }}>{v}</b></div>
+        ))}
+      </div>
+      <div className="cc-row-s" style={{ marginBottom: 6 }}>Last 24 hours (Hostinger) · <b style={{ color: '#3fae5c' }}>CPU %</b> · <b style={{ color: '#3266d6' }}>RAM % of plan</b> · data {ago(h.latest.at)}</div>
+      {n > 1 ? (
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', background: 'var(--cc-soft)', borderRadius: 12 }} preserveAspectRatio="none">
+          {[25, 50, 75].map((g) => <line key={g} x1="0" x2={W} y1={H - (g / 100) * H} y2={H - (g / 100) * H} stroke="var(--cc-line)" strokeDasharray="3 4" />)}
+          <path d={path((p) => (p.ram_mb === null ? null : (p.ram_mb / memMax) * 100))} fill="none" stroke="#3266d6" strokeWidth="2.2" />
+          <path d={path((p) => p.cpu)} fill="none" stroke="#3fae5c" strokeWidth="2.2" />
+        </svg>
+      ) : <div className="cc-empty">Hostinger ekhono kono data pathay nai.</div>}
+    </section>
   );
 }

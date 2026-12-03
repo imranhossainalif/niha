@@ -7,7 +7,9 @@ import { ActivityChart } from './ActivityChart';
 import { ConnectionMap } from './ConnectionMap';
 import { Spark, Donut, Badge } from '../ui';
 
+type HVps = { vm: { id: number; hostname: string; state: string; plan: string | null; cpus: number | null; memory_mb: number | null; disk_mb: number | null }; latest: { at: string | null; cpu: number | null; ram_mb: number | null; disk_gb: number | null; uptime_s: number | null } } | { error: string } | null;
 type Server = {
+  hostinger?: HVps;
   cpu: number; cores: number; load: number[]; mem: { total: number; used: number }; disk: { total: number; used: number }; uptime: number; healthy: boolean;
   services: { id: string; name: string; status: 'ok' | 'warn' | 'bad' | 'off'; ms: number | null; detail: string }[];
 };
@@ -74,6 +76,8 @@ export function OverviewClient() {
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 5000); return () => clearInterval(t); }, []);
   const d = ov.data;
   const s = sv.data;
+  const hv = s?.hostinger && !('error' in s.hostinger) ? s.hostinger : null;
+  const hvErr = s?.hostinger && 'error' in s.hostinger ? s.hostinger.error : null;
 
   const runChecks = async () => {
     setChecking(true);
@@ -124,16 +128,20 @@ export function OverviewClient() {
 
         <section className="cc-card">
           <div className="cc-card-head">
-            <div><h2>Server Status</h2><div className="cc-row-s">{s ? `Hostinger VPS · ${s.cores} cores · up ${Math.floor(s.uptime / 86400)}d ${Math.floor((s.uptime % 86400) / 3600)}h` : 'checking…'}</div></div>
+            <div><h2>Server Status</h2><div className="cc-row-s">{!s ? 'checking…' : hv ? `Hostinger · ${hv.vm.plan ?? hv.vm.hostname} · ${hv.vm.state} · ${hv.latest.at ? 'data ' + ago(hv.latest.at) : ''}` : `Live from the server · ${s.cores} cores · up ${Math.floor(s.uptime / 86400)}d ${Math.floor((s.uptime % 86400) / 3600)}h`}</div></div>
             {s && <Badge tone={s.healthy ? 'green' : 'amber'} dot>{s.healthy ? 'Healthy' : 'Check'}</Badge>}
           </div>
           {s ? (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-around', gap: 6, flexWrap: 'wrap' }}>
-                <Gauge v={s.cpu} label="CPU" sub={`load ${s.load[0]}`} color="#3fae5c" />
-                <Gauge v={(s.mem.used / s.mem.total) * 100} label="RAM" sub={`${gb(s.mem.used)} / ${gb(s.mem.total)} GB`} color="#3266d6" />
-                <Gauge v={s.disk.total ? (s.disk.used / s.disk.total) * 100 : 0} label="Storage" sub={`${gb(s.disk.used)} / ${gb(s.disk.total)} GB`} color="#8b6ef0" />
+                {hv && hv.latest.cpu !== null ? <Gauge v={hv.latest.cpu} label="CPU" sub={`now ${Math.round(s.cpu)}% · ${hv.vm.cpus ?? s.cores} vCPU`} color="#3fae5c" /> : <Gauge v={s.cpu} label="CPU" sub={`load ${s.load[0]}`} color="#3fae5c" />}
+                {hv && hv.latest.ram_mb !== null && hv.vm.memory_mb ? <Gauge v={(hv.latest.ram_mb / hv.vm.memory_mb) * 100} label="RAM" sub={`${(hv.latest.ram_mb / 1024).toFixed(1)} / ${(hv.vm.memory_mb / 1024).toFixed(0)} GB`} color="#3266d6" />
+                  : <Gauge v={(s.mem.used / s.mem.total) * 100} label="RAM" sub={`${gb(s.mem.used)} / ${gb(s.mem.total)} GB`} color="#3266d6" />}
+                {hv && hv.latest.disk_gb !== null && hv.vm.disk_mb ? <Gauge v={(hv.latest.disk_gb / (hv.vm.disk_mb / 1024)) * 100} label="Storage" sub={`${hv.latest.disk_gb.toFixed(0)} / ${(hv.vm.disk_mb / 1024).toFixed(0)} GB`} color="#8b6ef0" />
+                  : <Gauge v={s.disk.total ? (s.disk.used / s.disk.total) * 100 : 0} label="Storage" sub={`${gb(s.disk.used)} / ${gb(s.disk.total)} GB`} color="#8b6ef0" />}
               </div>
+              {!s.hostinger && <div className="cc-row-s" style={{ textAlign: 'center', marginTop: 6 }}>Hostinger er hisab dekhte <Link href="/admin" style={{ textDecoration: 'underline' }}>Admin → Hostinger API token</Link> din.</div>}
+              {hvErr && <div className="cc-row-s" style={{ textAlign: 'center', marginTop: 6, color: 'var(--cc-red)' }}>{hvErr}</div>}
               <hr className="cc-hr" style={{ margin: '12px 0 4px' }} />
               {s.services.map((x) => (
                 <div key={x.id} className="cc-row" style={{ padding: '7px 4px' }} title={x.detail}>

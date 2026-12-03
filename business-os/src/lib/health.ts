@@ -331,10 +331,21 @@ async function modelCheck(id: 'openai' | 'deepseek' | 'gemini' | 'xai' | 'openro
   return { ...base, status: 'ok', summary: `Kaj korche · ${r.models.length} model`, details: r.models.slice(0, 12).map((m) => ['Model', m] as [string, string]) };
 }
 
+async function hostingerCheck(): Promise<Health> {
+  const { hostingerVps } = await import('./cc/hostinger');
+  const base = { id: 'hostinger', name: 'Hostinger VPS (API)', keys: ['HOSTINGER_API_TOKEN'] as ConfigKey[], links: [{ label: 'hPanel', url: 'https://hpanel.hostinger.com/vps' }] };
+  const h = await hostingerVps();
+  if (!h) return { ...base, status: 'off', summary: 'Token deya hoy nai — dashboard server er nijer hisab dekhacche.' };
+  if ('error' in h) return { ...base, status: 'bad', summary: h.error.slice(0, 200) };
+  const ramPct = h.latest.ram_mb && h.vm.memory_mb ? Math.round((h.latest.ram_mb / h.vm.memory_mb) * 100) : null;
+  const status: Status = h.vm.state !== 'running' ? 'bad' : ramPct !== null && ramPct > 90 ? 'warn' : 'ok';
+  return { ...base, status, summary: `${h.vm.state} · CPU ${h.latest.cpu ?? '?'}% · RAM ${ramPct ?? '?'}%`, details: [['Plan', String(h.vm.plan ?? '')], ['Hostname', h.vm.hostname]] };
+}
+
 const CHECKS: [string, () => Promise<Health>][] = [
   ['anthropic', anthropicCheck], ['meta_page', metaPageCheck], ['meta_ads', metaAdsCheck], ['social', socialCheck], ['nuport', nuportCheck], ['sheets', sheetsCheck],
   ['ga4_kidscare', () => ga4Check('kidscare', 'Kids Care BD')], ['ga4_lrf', () => ga4Check('lrf', 'Local Revenue Flow')],
-  ['rakazo', rakazoCheck], ['openai', () => modelCheck('openai')], ['deepseek', () => modelCheck('deepseek')], ['gemini', () => modelCheck('gemini')], ['xai', () => modelCheck('xai')], ['openrouter', () => modelCheck('openrouter')], ['make', makeCheck], ['supermetrics', supermetricsCheck], ['worker', workerCheck], ['server', serverCheck],
+  ['rakazo', rakazoCheck], ['openai', () => modelCheck('openai')], ['deepseek', () => modelCheck('deepseek')], ['gemini', () => modelCheck('gemini')], ['xai', () => modelCheck('xai')], ['openrouter', () => modelCheck('openrouter')], ['hostinger', hostingerCheck], ['make', makeCheck], ['supermetrics', supermetricsCheck], ['worker', workerCheck], ['server', serverCheck],
 ];
 
 /** Run every check (in parallel, each failure contained) and store the result. */

@@ -4,6 +4,7 @@ import { readFile, statfs } from 'node:fs/promises';
 import os from 'node:os';
 import { prisma } from '../prisma';
 import { cfg } from '../config';
+import { hostingerVps } from './hostinger';
 
 async function cpuTimes() {
   const line = (await readFile('/proc/stat', 'utf8')).split('\n')[0].trim().split(/\s+/).slice(1).map(Number);
@@ -12,7 +13,7 @@ async function cpuTimes() {
 }
 
 /** CPU busy % over a short sample. */
-async function cpuPercent(ms = 400) {
+async function cpuPercent(ms = 1000) {
   try {
     const a = await cpuTimes();
     await new Promise((r) => setTimeout(r, ms));
@@ -57,7 +58,7 @@ async function probe(id: string, name: string, url: string, ok = (s: number) => 
 }
 
 export async function serverStatus() {
-  const [cpu, mem, dsk, db, lastJob, n8nUrl, botUrl] = await Promise.all([
+  const [cpu, mem, dsk, db, lastJob, n8nUrl, botUrl, hostinger] = await Promise.all([
     cpuPercent(), memory(), disk(),
     (async (): Promise<Service> => {
       const t = Date.now();
@@ -65,7 +66,7 @@ export async function serverStatus() {
       catch (e) { return { id: 'db', name: 'Database (PostgreSQL)', status: 'bad', ms: null, detail: String((e as Error).message).slice(0, 80) }; }
     })(),
     prisma.job.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true, kind: true } }),
-    cfg('N8N_URL'), cfg('RAKAZO_URL'),
+    cfg('N8N_URL'), cfg('RAKAZO_URL'), hostingerVps(),
   ]);
   const workerAge = lastJob ? Date.now() - lastJob.createdAt.getTime() : Infinity;
   const worker: Service = {
@@ -83,7 +84,7 @@ export async function serverStatus() {
   ];
   return {
     cpu, cores: os.cpus().length, load: os.loadavg().map((x) => Math.round(x * 100) / 100),
-    mem, disk: dsk, uptime: os.uptime(), services,
+    mem, disk: dsk, uptime: os.uptime(), services, hostinger,
     healthy: services.every((s) => s.status === 'ok'),
   };
 }

@@ -17,6 +17,8 @@ export const CONFIG_FIELDS = [
   { key: 'RAKAZO_URL', label: 'Bot server address (Rakazo)', group: 'AI bots (Rakazo)', secret: false, help: 'default https://bots.easyfounder.si' },
   { key: 'RAKAZO_API_KEY', label: 'Bot server API key', group: 'AI bots (Rakazo)', secret: true, help: 'bots.easyfounder.si → Settings → API keys → Create key (shown once)' },
   { key: 'RAKAZO_BRAIN_BOT', label: 'Brain bot name (controls teams)', group: 'AI bots (Rakazo)', secret: false, help: 'default Brain' },
+  { key: 'HOSTINGER_API_TOKEN', label: 'Hostinger API token (VPS CPU/RAM/disk)', group: 'Hostinger VPS', secret: true, help: 'hPanel → VPS → API (left menu) → Generate token' },
+  { key: 'HOSTINGER_VM_ID', label: 'VPS id (optional)', group: 'Hostinger VPS', secret: false, help: 'faka rakhle 189.31.42.82 IP er VPS nijei khuje nebe' },
   { key: 'N8N_URL', label: 'n8n address', group: 'n8n (automations)', secret: false, help: 'default https://n8n.easyfounder.si' },
   { key: 'N8N_API_KEY', label: 'n8n API key', group: 'n8n (automations)', secret: true, help: 'n8n → Settings → n8n API → Create an API key' },
   { key: 'WEBSITE_URL', label: 'Prothom website (AI porbe)', group: 'AI knowledge', secret: false, help: 'https://… — AI customer er proshner uttor ei site theke dey; protidin nijei abar pore' },

@@ -23,7 +23,7 @@ export const api = {
   saveTeam: (t: Omit<Team, 'id'> & { id?: string }) => req<Team>('/api/bots/teams', { method: 'POST', body: JSON.stringify(t) }),
   deleteTeam: (id: string) => req('/api/bots/teams?id=' + encodeURIComponent(id), { method: 'DELETE' }),
   tasks: () => req<{ tasks: Task[] }>('/api/bots/tasks').then((j) => j.tasks),
-  startTask: (b: { bot?: string; team?: string; text: string }) => req<Task>('/api/bots/tasks', { method: 'POST', body: JSON.stringify(b) }),
+  startTask: (b: { bot?: string; team?: string; text: string; business?: string; module?: string }) => req<Task>('/api/bots/tasks', { method: 'POST', body: JSON.stringify(b) }),
   setIcon: (bot: string, icon: string) => req('/api/bots/profiles', { method: 'POST', body: JSON.stringify({ bot, icon }) }),
   reply: (task: string, text: string) => req('/api/bots/tasks', { method: 'POST', body: JSON.stringify({ task, text }) }),
 };

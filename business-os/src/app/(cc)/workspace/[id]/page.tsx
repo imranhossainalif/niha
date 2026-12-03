@@ -8,6 +8,8 @@ import { allowedBusinesses } from '@/lib/access';
 import { bdToday, daysTo } from '@/lib/time';
 import { db } from '@/lib/db';
 import { LegacyFrame, tabsForBiz } from '@/components/cc/LegacyFrame';
+import { kidscareCenter } from '@/lib/cc/workspace/kidscare';
+import { WorkspaceHome } from '@/components/cc/workspace/WorkspaceHome';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +24,15 @@ export default async function Workspace({ params, searchParams }: { params: Prom
   if (!p || p.kind !== 'user') redirect('/login');
   const allowed = allowedBusinesses(p);
   if (allowed && !allowed.includes(id)) redirect('/dashboard');
+  if (id === 'kidscare') {
+    // New workspace: every old tab is a module page. Old ?tab= links land on the matching module.
+    const d = await kidscareCenter(p);
+    if (tab) {
+      const m = d.depts.flatMap((x) => x.modules).find((x) => x.tab === tab);
+      redirect(`/workspace/kidscare/m/${m?.id ?? 'overview'}`);
+    }
+    return <WorkspaceHome d={d} />;
+  }
   const tabs = tabsForBiz(id);
   const cur = tabs.find((t) => t[0] === tab)?.[0] ?? 'briefing';
 

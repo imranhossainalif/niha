@@ -9,6 +9,7 @@ export type BotTask = {
   rakazo_id: string; bot_id: string; bot_name: string; team?: string | null; input: string;
   status: RakazoTask['status']; output: string; question: string | null; error: string | null;
   created_at: string; updated_at: string; by: string;
+  business?: string | null; module?: string | null;
 };
 
 export function needOwner(p: Principal) {
@@ -19,7 +20,7 @@ const errText = (e: unknown) => (e == null ? null : typeof e === 'string' ? e : 
 const fromRakazo = (t: RakazoTask) => ({ status: t.status, output: (t.output || '').slice(-60000), question: t.question ?? null, error: errText(t.error), updated_at: t.updated_at || new Date().toISOString() });
 
 /** Start a task for one bot, or for a team (goes to the Brain bot with the team brief). */
-export async function startTask(p: Principal, input: { bot?: string; team?: string; text: string }) {
+export async function startTask(p: Principal, input: { bot?: string; team?: string; text: string; business?: string; module?: string }) {
   const store = db(p);
   const bots = await listBots();
   let botId = input.bot || '';
@@ -44,6 +45,7 @@ export async function startTask(p: Principal, input: { bot?: string; team?: stri
   const doc: BotTask = {
     rakazo_id: t.id, bot_id: bot.id, bot_name: bot.name, team: teamName, input: input.text.trim(),
     ...fromRakazo(t), created_at: now, by: p.kind === 'user' ? p.email : 'system',
+    business: input.business ?? null, module: input.module ?? null,
   };
   await store.collection('bot_tasks').doc(t.id).set(doc);
   return { id: t.id, ...doc };

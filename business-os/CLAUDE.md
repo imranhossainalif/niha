@@ -116,6 +116,12 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   (`src/components/cc/sample.ts`). Live: Overview, Integrations, API Keys, AI Agents, Universal Chat, Tasks, Approvals, Automations, Logs,
   Cost & Usage, Notifications, Team, Servers (+ Hostinger API), Prompts (`prompts` collection, card library with categories, copy, add/edit;
   starter prompts seeded once in `src/lib/cc/prompts.ts`), Workspaces + Records (embedded business screens).
+- **Business workspace (Kids Care first, Dec 2026):** `/workspace/kidscare` = hero brief + every old tab as a module card grouped by department
+  (Sales & orders, Customers, Marketing & content, Money, Team & operations, AI & settings) + "Tomar decision lagbe" panel (bot questions,
+  stale/unconnected data with Run now / fix link, overdue tasks). Data: `src/lib/cc/workspace/kidscare.ts` (`kidscareCenter`, reuses calc/pl + engine;
+  status from data freshness + health). Module page `/workspace/kidscare/m/<id>`: KPIs, chart, table, FACT/HYPOTHESIS notes, Run now, "Bot ke dao"
+  (bot_tasks carry `business`/`module`), and the full old screen below (LegacyFrame). Old `?tab=` links redirect to the module. Other businesses
+  still use the tab view — copy this pattern for them next.
 - **Bots (Rakazo, bots.easyfounder.si):** separate Dokploy compose `rakazo-bots` (Rakazo v0.18.0, Apache-2.0, published images,
   `infra/compose/docker-compose.standalone.yml` from github.com/elie222/rakazo). Rakazo owns the bots, their Docker computers
   (desktop + Chromium; 1 at a time, 1.5 GB, because the VPS has ~8 GB), memory, group chats and model connections (keys or

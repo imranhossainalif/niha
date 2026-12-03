@@ -14,7 +14,7 @@ export const GET = handle(async (req: Request) => {
   return json({ tasks: await listTasks(p) });
 });
 
-const Start = z.object({ bot: z.string().optional(), team: z.string().optional(), text: z.string().min(1).max(20000) })
+const Start = z.object({ bot: z.string().optional(), team: z.string().optional(), text: z.string().min(1).max(20000), business: z.string().max(40).optional(), module: z.string().max(40).optional() })
   .refine((v) => !!v.bot !== !!v.team, 'Give either bot or team');
 const Reply = z.object({ task: z.string().min(1), text: z.string().min(1).max(20000) });
 

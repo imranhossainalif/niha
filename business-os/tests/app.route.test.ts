@@ -16,16 +16,26 @@ describe('/app (legacy dashboard route)', () => {
     // An absolute Location built from it used to send the browser to https://localhost:3000/login.
     const res = await GET(new Request('https://localhost:3000/app'));
     expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe('/login?next=/app');
+    expect(res.headers.get('location')).toBe('/login?next=/dashboard');
     expect(res.headers.get('location')).not.toMatch(/localhost|:\d{4}/);
   });
 
-  it('serves the patched legacy page to a logged-in user', async () => {
+  it('sends a logged-in user who opens /app directly to the Command Center', async () => {
     mocks.principal.mockResolvedValue({ kind: 'user', userId: 'u1', email: 'a@b.c', role: 'owner', businesses: [], scopes: ['read', 'write'] });
     const { GET } = await route();
     const res = await GET(new Request('https://localhost:3000/app'));
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe('/dashboard');
+  });
+
+  it('serves the patched legacy page embedded (no legacy sidebar) inside the Command Center', async () => {
+    mocks.principal.mockResolvedValue({ kind: 'user', userId: 'u1', email: 'a@b.c', role: 'owner', businesses: [], scopes: ['read', 'write'] });
+    const { GET } = await route();
+    const res = await GET(new Request('https://localhost:3000/app?embed=1'));
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
-    expect(await res.text()).toContain('/legacy/bos-shim.js');
+    const html = await res.text();
+    expect(html).toContain('/legacy/bos-shim.js');
+    expect(html).toContain('id="cc-embed"');
   });
 });

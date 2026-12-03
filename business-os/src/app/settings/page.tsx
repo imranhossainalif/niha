@@ -51,7 +51,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <h1 className="text-2xl font-semibold">Settings · API o connection</h1>
           <p className="muted text-sm">Kon API connect ache, kaj korche kina, credit/limit koto baki — ek jaygay.</p>
         </div>
-        <nav className="flex gap-2"><a className="btn" href="/app">Dashboard</a><Link className="btn" href="/admin">Admin</Link></nav>
+        <nav className="flex gap-2"><a className="btn" href="/dashboard">Command Center</a><Link className="btn" href="/admin">Admin</Link></nav>
       </header>
       {sp.msg && <p className="card text-sm">{sp.msg === 'saved' ? 'Save hoyeche, abar check kora hoyeche.' : sp.msg === 'owner_only' ? 'Key shudhu owner bodlate pare.' : sp.msg}</p>}
 

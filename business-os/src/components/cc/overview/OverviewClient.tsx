@@ -218,7 +218,7 @@ export function OverviewClient() {
               { href: '/agents', label: 'Bots & teams', icon: Bot },
               { href: '/workflows', label: 'Workflows (n8n)', icon: Workflow },
               { href: '/knowledge', label: 'Upload knowledge', icon: Upload },
-              { href: '/app', label: 'Classic dashboard', icon: Activity },
+              { href: '/records/money', label: 'Money & loans', icon: Wallet },
             ].map((q) => <Link key={q.href} href={q.href} className="cc-btn" style={{ justifyContent: 'flex-start', padding: '13px 16px' }}><q.icon />{q.label}</Link>)}
           </div>
         </section>

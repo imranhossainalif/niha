@@ -5,7 +5,7 @@ import { useState } from 'react';
 import {
   LayoutGrid, MessageSquare, Bot, ListChecks, Workflow, Zap, ShieldCheck, Briefcase, ChevronDown, ChevronRight,
   BookOpen, Brain, FileText, Network, Plug, KeyRound, Server, BarChart3, Wallet, ScrollText, Users, History, Bell,
-  Settings, Shield, LayoutDashboard, Megaphone, Target, Home,
+  Settings, Shield, LayoutDashboard, Megaphone, Target, Wallet as Wallet2, CalendarDays, ClipboardList, TrendingUp, AlertTriangle, Lightbulb, Bug, Library, Radio, GraduationCap, BookMarked,
 } from 'lucide-react';
 
 type Item = { href: string; label: string; icon: React.ComponentType<{ strokeWidth?: number }>; count?: string };
@@ -35,11 +35,22 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     { href: '/usage', label: 'Cost & Usage', icon: Wallet },
     { href: '/logs', label: 'Logs', icon: ScrollText },
   ] },
-  { title: 'Classic tools', items: [
-    { href: '/home', label: 'Classic Home', icon: Home },
-    { href: '/app', label: 'Classic Dashboard', icon: LayoutDashboard },
-    { href: '/outreach', label: 'Outreach CRM', icon: Target },
-    { href: '/social/kidscare', label: 'Social Media', icon: Megaphone },
+  { title: 'Records', items: [
+    { href: '/records/money', label: 'Money', icon: Wallet2 },
+    { href: '/records/overview', label: 'Business Overview', icon: LayoutDashboard },
+    { href: '/records/today', label: 'Today', icon: CalendarDays },
+    { href: '/records/tasks', label: 'Task list', icon: ClipboardList },
+    { href: '/records/goals', label: 'Target & Goal', icon: Target },
+    { href: '/records/recovery', label: 'Recovery 90', icon: TrendingUp },
+    { href: '/records/review', label: 'Weekly review', icon: History },
+    { href: '/records/attention', label: 'Attention', icon: AlertTriangle },
+    { href: '/records/ideas', label: 'Idea Book', icon: Lightbulb },
+    { href: '/records/issues', label: 'Issues', icon: Bug },
+    { href: '/records/knowledge', label: 'Knowledge Store', icon: Library },
+    { href: '/records/live', label: 'Live report', icon: Radio },
+    { href: '/records/learning', label: 'Learning', icon: GraduationCap },
+    { href: '/records/books', label: 'Books', icon: BookMarked },
+    { href: '/outreach', label: 'Outreach CRM', icon: Megaphone },
   ] },
   { title: 'System', items: [
     { href: '/team', label: 'Team', icon: Users },

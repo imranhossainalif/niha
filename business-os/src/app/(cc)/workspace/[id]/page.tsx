@@ -1,44 +1,68 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { LayoutDashboard, Megaphone, Bot, ListChecks, Zap, BookOpen } from 'lucide-react';
+import { notFound, redirect } from 'next/navigation';
+import { Megaphone, Target, ListChecks, Users, Lightbulb, AlertTriangle, ShoppingBag } from 'lucide-react';
 import { BIZ } from '@/lib/business';
-import { PageHead, Card, Stat, SBadge, ModelChip } from '@/components/cc/ui';
-import { AGENTS, TASKS, AUTOMATIONS, type ModelId } from '@/components/cc/sample';
+import { prisma } from '@/lib/prisma';
+import { sessionPrincipal } from '@/lib/session';
+import { allowedBusinesses } from '@/lib/access';
+import { bdToday, daysTo } from '@/lib/time';
+import { db } from '@/lib/db';
+import { LegacyFrame, tabsForBiz } from '@/components/cc/LegacyFrame';
 
-export default async function Workspace({ params }: { params: Promise<{ id: string }> }) {
+export const dynamic = 'force-dynamic';
+
+const tk = (n: number) => '৳' + Math.round(n).toLocaleString('en-IN');
+
+export default async function Workspace({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
+  const { tab } = await searchParams;
   const b = BIZ.find((x) => x.id === id);
   if (!b) notFound();
-  const tasks = TASKS.filter((t) => t.ws === b.name);
+  const p = await sessionPrincipal();
+  if (!p || p.kind !== 'user') redirect('/login');
+  const allowed = allowedBusinesses(p);
+  if (allowed && !allowed.includes(id)) redirect('/dashboard');
+  const tabs = tabsForBiz(id);
+  const cur = tabs.find((t) => t[0] === tab)?.[0] ?? 'briefing';
+
+  // Real numbers for this business (FACT: counted from its own records).
+  const counts = Object.fromEntries((await prisma.$queryRaw<{ collection: string; n: bigint }[]>`SELECT collection, count(*) AS n FROM docs WHERE business = ${id} GROUP BY collection`).map((r) => [r.collection, Number(r.n)]));
+  const store = db(p);
+  const open = (await store.collection('tasks').where('business', '==', id).where('done', '==', false).limit(3000).get()).length;
+  let sales: { orders: number; amount: number } | null = null;
+  if (id === 'kidscare') {
+    const today = bdToday();
+    const rows = (await store.collection('sales_daily').where('business', '==', 'kidscare').orderBy('date', 'desc').limit(40).get()).map((r) => r.data as Record<string, number & string>).filter((r) => daysTo(String(r.date), today) > -31 && daysTo(String(r.date), today) <= 0);
+    sales = { orders: rows.reduce((a, r) => a + (Number(r.orders) || 0), 0), amount: rows.reduce((a, r) => a + (Number(r.sales_amount ?? r.amount) || 0), 0) };
+  }
+  const stats = [
+    { icon: ListChecks, l: 'Open tasks', v: open },
+    sales ? { icon: ShoppingBag, l: 'Orders · 30 days', v: sales.orders } : { icon: Users, l: 'Leads', v: counts.leads ?? 0 },
+    sales ? { icon: ShoppingBag, l: 'Sales · 30 days', v: sales.amount ? tk(sales.amount) : '—' } : { icon: Users, l: 'Clients', v: counts.clients ?? 0 },
+    { icon: Lightbulb, l: 'Ideas', v: counts.ideas ?? 0 },
+    { icon: AlertTriangle, l: 'Issues', v: counts.issues ?? 0 },
+  ];
   return (
     <>
-      <PageHead title={b.name} sub="Workspace: its agents, tasks, automations and knowledge. Old tabs stay one click away.">
-        <Link href={'/app#biz:' + b.id} className="cc-btn"><LayoutDashboard />Classic tabs</Link>
-        <Link href={'/social/' + b.id} className="cc-btn"><Megaphone />Social Media</Link>
-      </PageHead>
-      <div className="cc-g4">
-        <Stat icon={Bot} label="Agents" value="3" tone="green" />
-        <Stat icon={ListChecks} label="Open tasks" value={String(tasks.length || 2)} tone="blue" />
-        <Stat icon={Zap} label="Automations" value="4" tone="violet" />
-        <Stat icon={BookOpen} label="Knowledge docs" value="18" tone="grey" />
-      </div>
-      <div className="cc-g2">
-        <Card title="Agents here">
-          {AGENTS.slice(0, 3).map((a) => (
-            <div key={a.id} className="cc-row"><div style={{ flex: 1 }}><div className="cc-row-t">{a.name}</div><div className="cc-row-s">{a.desc}</div></div><ModelChip id={a.model as ModelId} /><SBadge s={a.status} /></div>
-          ))}
-        </Card>
-        <Card title="Tasks">
-          {(tasks.length ? tasks : TASKS.slice(0, 2)).map((t) => (
-            <div key={t.id} className="cc-row"><span className="cc-check" /><div style={{ flex: 1 }} className="cc-row-t">{t.title}</div><SBadge s={t.status} /></div>
-          ))}
-        </Card>
-      </div>
-      <Card title="Automations">
-        <div className="cc-g2" style={{ gap: 10 }}>
-          {AUTOMATIONS.slice(0, 4).map((a) => <div key={a.name} style={{ border: '1px solid var(--cc-line)', borderRadius: 12, padding: 12 }}><b>{a.name}</b><div className="cc-row-s">{a.desc}</div></div>)}
+      <div className="cc-head">
+        <div>
+          <h1 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ width: 14, height: 14, borderRadius: 5, background: b.color }} />{b.name}</h1>
+          <p><span className="cc-live-dot" />All of this business's data and tabs. Live.</p>
         </div>
-      </Card>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Link href={`/workspace/${id}?tab=social`} className="cc-btn"><Megaphone />Social Media</Link>
+          {id === 'lrf' && <Link href="/outreach" className="cc-btn"><Target />Outreach CRM</Link>}
+        </div>
+      </div>
+      <div className="cc-g4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+        {stats.map((s) => (
+          <div key={s.l} className="cc-card cc-stat" style={{ padding: 14 }}><div className="cc-stat-ic t-grey" style={{ width: 42, height: 42 }}><s.icon size={19} strokeWidth={1.8} /></div><div><div className="cc-stat-l">{s.l}</div><div className="cc-stat-v" style={{ fontSize: 24 }}>{s.v}</div></div></div>
+        ))}
+      </div>
+      <div className="cc-tabs" style={{ overflowX: 'auto', flexWrap: 'nowrap', maxWidth: '100%' }}>
+        {tabs.map(([t, l]) => <Link key={t} href={`/workspace/${id}?tab=${t}`} className={t === cur ? 'on' : ''} prefetch={false}>{l}</Link>)}
+      </div>
+      <LegacyFrame route={`biz:${id}/${cur}`} title={`${b.name} · ${cur}`} />
     </>
   );
 }

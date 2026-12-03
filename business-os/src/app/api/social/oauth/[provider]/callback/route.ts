@@ -19,7 +19,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /** A small page for the login popup: tells the Social Media page to refresh and closes itself. */
 const page = (ok: boolean, msg: string, business = 'kidscare', pick = false) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${ok ? 'Connected' : 'Connect hoyni'}</title>
 <body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;background:#F2F5F4;color:#14211E"><div style="text-align:center;max-width:420px;padding:24px">
-<div style="font-size:44px">${ok ? '✅' : '⚠️'}</div><h2>${ok ? 'Connect hoyeche' : 'Connect hoyni'}</h2><p>${esc(msg)}</p><p><a href="/app#biz:${esc(business)}/social">Dashboard e firun</a></p></div>
+<div style="font-size:44px">${ok ? '✅' : '⚠️'}</div><h2>${ok ? 'Connect hoyeche' : 'Connect hoyni'}</h2><p>${esc(msg)}</p><p><a href="/workspace/${esc(business)}?tab=social">Dashboard e firun</a></p></div>
 <script>try{window.opener&&window.opener.postMessage({bosSocialConnected:${ok},bosSocialPick:${pick}},location.origin)}catch(e){}${ok ? 'setTimeout(function(){window.close()},' + (pick ? 2500 : 1500) + ')' : ''}</script>`, { status: ok ? 200 : 400, headers: { 'content-type': 'text/html; charset=utf-8' } });
 
 /** An account lives in exactly one business. Connecting it again from another business must not move it (that silently emptied the first business). */

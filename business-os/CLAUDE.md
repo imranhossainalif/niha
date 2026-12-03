@@ -30,6 +30,11 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
 - **Access:** `src/lib/access.ts`. Principal = system (worker/webhook) or user (session or API key with scopes).
   owner/admin see everything; staff only docs whose `business` is assigned to them, plus `SHARED_COLLECTIONS`. Enforced
   inside the db layer (SQL filter on reads, checks on writes) — always go through `db(principal)`, never raw SQL for user requests.
+- **Old dashboard retired as a separate UI (Dec 2026, owner request):** `/app` without `?embed=1` redirects to `/dashboard`; `/home` too.
+  Every legacy screen now opens inside the Command Center: `/workspace/<biz>?tab=<tab>` (business tabs) and `/records/<section>[?tab=]`
+  (Money, Today, Goals, Recovery 90, Ideas, Knowledge, …) through `LegacyFrame` = iframe `/app?embed=1#route` with the old sidebar, title
+  and tab bar hidden (`EMBED_CSS` in `src/app/app/route.ts`). Tab lists: `src/components/cc/LegacyFrame.tsx` (keep in step with BTABS/ATABS +
+  patches). Next: port each tab natively, then drop it from the legacy file.
 - **Legacy UI:** `/app` serves `legacy/business-os.html` (the spec, unmodified on disk) with `public/legacy/bos-shim.js`
   providing `window.claude.use('db'|'mcp'|'sample'|'user')` on top of this server, and the small text patches in
   `src/lib/legacy/patches.ts` (each must match exactly once; a test checks them). This is how every tab works today.

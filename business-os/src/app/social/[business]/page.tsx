@@ -19,7 +19,7 @@ export default async function Social({ params, searchParams }: { params: Promise
       {!embed && (
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">{bizName(business)} · Social Media</h1>
-          <nav className="flex gap-2"><a className="btn" href={'/app#biz:' + business + '/social'}>Dashboard</a><Link className="btn" href="/settings">Settings</Link></nav>
+          <nav className="flex gap-2"><a className="btn" href={'/workspace/' + business + '?tab=social'}>Dashboard</a><Link className="btn" href="/settings">Settings</Link></nav>
         </header>
       )}
       <SocialApp business={business} canAdmin={isFull(p)} embed={embed} />

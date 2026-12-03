@@ -112,8 +112,10 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   Prompt rule: prices/offers/delivery only from KNOWLEDGE (or website); past replies are for tone, never for numbers. Admin → InboxPilot has
   a status line and an "AI test" box (`/api/inbox/test`, sends nothing).
 - **Command Center (new main UI, Dec 2026):** route group `src/app/(cc)/*` with its own shell (`src/components/cc/*`, scoped `.cc` styles in
-  `cc.css`). `/` redirects to `/dashboard`; the old home is `/home`. Pages that still show sample data carry a "SAMPLE DATA" chip
-  (`src/components/cc/sample.ts`). Live so far: Integrations (health check), API Keys, AI Agents, Universal Chat, Tasks.
+  `cc.css`). `/` and `/home` redirect to `/dashboard`. Pages that still show sample data carry a "SAMPLE DATA" chip
+  (`src/components/cc/sample.ts`). Live: Overview, Integrations, API Keys, AI Agents, Universal Chat, Tasks, Approvals, Automations, Logs,
+  Cost & Usage, Notifications, Team, Servers (+ Hostinger API), Prompts (`prompts` collection, card library with categories, copy, add/edit;
+  starter prompts seeded once in `src/lib/cc/prompts.ts`), Workspaces + Records (embedded business screens).
 - **Bots (Rakazo, bots.easyfounder.si):** separate Dokploy compose `rakazo-bots` (Rakazo v0.18.0, Apache-2.0, published images,
   `infra/compose/docker-compose.standalone.yml` from github.com/elie222/rakazo). Rakazo owns the bots, their Docker computers
   (desktop + Chromium; 1 at a time, 1.5 GB, because the VPS has ~8 GB), memory, group chats and model connections (keys or

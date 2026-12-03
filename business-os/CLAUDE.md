@@ -106,6 +106,16 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   (`inbox_config.fallback_text`, Admin → InboxPilot; not repeated within 15 min); an answer + "team must follow up" is sent and the chat stays waiting.
   Prompt rule: prices/offers/delivery only from KNOWLEDGE (or website); past replies are for tone, never for numbers. Admin → InboxPilot has
   a status line and an "AI test" box (`/api/inbox/test`, sends nothing).
+- **Command Center (new main UI, Dec 2026):** route group `src/app/(cc)/*` with its own shell (`src/components/cc/*`, scoped `.cc` styles in
+  `cc.css`). `/` redirects to `/dashboard`; the old home is `/home`. Pages that still show sample data carry a "SAMPLE DATA" chip
+  (`src/components/cc/sample.ts`). Live so far: Integrations (health check), API Keys, AI Agents, Universal Chat, Tasks.
+- **Bots (Rakazo, bots.easyfounder.si):** separate Dokploy compose `rakazo-bots` (Rakazo v0.18.0, Apache-2.0, published images,
+  `infra/compose/docker-compose.standalone.yml` from github.com/elie222/rakazo). Rakazo owns the bots, their Docker computers
+  (desktop + Chromium; 1 at a time, 1.5 GB, because the VPS has ~8 GB), memory, group chats and model connections (keys or
+  Claude/ChatGPT sign-in in its Settings → Models). The Command Center talks to it only through its public API with
+  `RAKAZO_API_KEY` (`src/lib/bots/rakazo.ts`): bot list, chat stream, task API. Our side stores `bot_tasks` and `bot_teams`
+  (`src/lib/bots/store.ts`, routes `/api/bots/*`, owner/admin only). A team task goes to the Brain bot (`RAKAZO_BRAIN_BOT`,
+  default "Brain") with `teamBrief()`, and the Brain bot messages the members. OpenBot was not used: PolyForm Noncommercial.
 - **Config:** `src/lib/config.ts` — `await cfg('KEY')` = env var, else the value saved in Admin → Integrations
   (`app_settings`, AES-256-GCM with a key from AUTH_SECRET, 30 s cache). Use it for every integration key; never read
   those from `process.env` directly. The worker checks keys at run time, so saving in Admin needs no restart.

@@ -311,10 +311,20 @@ async function socialCheck(): Promise<Health> {
   return { ...base, status: worst(st), summary: notes.join(' ') || 'Kaj korche: ' + accts.length + ' ta account connect.', details, fix: missing.length ? 'Social Media → Accounts e "Facebook diye connect" diye abar login kore shob permission din, ba system user e notun token banan ei permission gulo tick kore Settings e "Social media token" e boshan.' : notes.length ? notes.join(' ') : undefined };
 }
 
+async function rakazoCheck(): Promise<Health> {
+  const { rakazoSettings, listBots } = await import('./bots/rakazo');
+  const s = await rakazoSettings();
+  const base = { id: 'rakazo', name: 'AI bots (Rakazo)', keys: ['RAKAZO_API_KEY'] as ConfigKey[], links: [{ label: 'Bot server', url: s.url }] };
+  if (!s.key) return { ...base, status: 'off', summary: 'Bot server API key deya hoy nai', fix: s.url + ' → Settings → API keys → Create key, tarpor Admin e paste korun.' };
+  const bots = await listBots();
+  const brain = bots.some((b) => b.name.toLowerCase() === s.brain.toLowerCase());
+  return { ...base, status: brain ? 'ok' : 'warn', summary: `${bots.length} bot` + (brain ? `, Brain bot "${s.brain}" ache` : `, kintu "${s.brain}" name e Brain bot nai`), details: bots.slice(0, 20).map((b) => [b.name, b.space] as [string, string]) };
+}
+
 const CHECKS: [string, () => Promise<Health>][] = [
   ['anthropic', anthropicCheck], ['meta_page', metaPageCheck], ['meta_ads', metaAdsCheck], ['social', socialCheck], ['nuport', nuportCheck], ['sheets', sheetsCheck],
   ['ga4_kidscare', () => ga4Check('kidscare', 'Kids Care BD')], ['ga4_lrf', () => ga4Check('lrf', 'Local Revenue Flow')],
-  ['make', makeCheck], ['supermetrics', supermetricsCheck], ['worker', workerCheck], ['server', serverCheck],
+  ['rakazo', rakazoCheck], ['make', makeCheck], ['supermetrics', supermetricsCheck], ['worker', workerCheck], ['server', serverCheck],
 ];
 
 /** Run every check (in parallel, each failure contained) and store the result. */

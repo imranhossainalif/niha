@@ -101,7 +101,7 @@ export function OverviewClient() {
         <Stat href="/agents" icon={Bot} label="Active Agents" tone="green" value={d ? String(d.stats.agents.count) : '…'}
           sub={!d ? '' : d.stats.agents.connected ? `${d.stats.agents.working} working now` : 'bot server key not added'} spark={d?.stats.agents.spark} />
         <Stat href="/tasks" icon={ListChecks} label="Tasks Running" tone="blue" value={d ? String(d.stats.tasks.running) : '…'}
-          sub={d ? `${d.stats.tasks.open} open in classic Tasks` : ''} spark={d?.stats.tasks.spark} />
+          sub={d ? `${d.stats.tasks.open} open in Task list` : ''} spark={d?.stats.tasks.spark} />
         <Stat href="/automations" icon={Zap} label="Automations" tone="violet" value={d ? String(d.stats.automations.active) : '…'}
           sub={d ? `${d.stats.automations.runs7} runs · ${d.stats.automations.failed7} failed (7d)` : ''} spark={d?.stats.automations.spark} />
         <Stat href="/tasks" icon={ShieldCheck} label="Waiting for you" tone="amber" value={d ? String(d.stats.approvals.waiting) : '…'}

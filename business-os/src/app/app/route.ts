@@ -10,7 +10,7 @@ let cached: { mtime: number; html: string } | null = null;
 
 // Inside the Command Center the legacy screens run embedded (?embed=1): its own sidebar is hidden, the Command Center
 // sidebar is the only navigation. Opened on its own, /app now sends people to the Command Center.
-const EMBED_CSS = `<style id="cc-embed">.side,.brand-m,#tabs,.toprow>div:first-child{display:none!important}.top{padding-top:10px}.app{grid-template-columns:minmax(0,1fr)!important}body{background:var(--bg)}</style>`;
+const EMBED_CSS = `<style id="cc-embed">.side,.brand-m,#tabs,.toprow>div:first-child{display:none!important}.top{padding-top:10px}.app{grid-template-columns:minmax(0,1fr)!important}body{background:var(--bg)}</style><link rel="stylesheet" href="/legacy/cc-embed.css">`;
 
 /** The full legacy dashboard (every tab), running against this server through /legacy/bos-shim.js. */
 export async function GET(req: Request) {

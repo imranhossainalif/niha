@@ -1,0 +1,40 @@
+/* Command Center look for business screens shown inside the new dashboard (/app?embed=1).
+ * Loaded last, so it wins over the legacy styles and redesign.css. Same tokens as src/components/cc/cc.css. */
+:root, :root[data-theme="light"] {
+  --bg: #eef0ec; --panel: #ffffff; --soft: #f4f5f2; --line: #e3e5e0; --fg: #1c1d1b; --text: #1c1d1b; --muted: #6b6f68;
+  --accent: #2a2b29; --accent-soft: rgba(42, 43, 41, .08); --good: #22a55a; --warn: #d98a14; --bad: #d8434a; --info: #3266d6;
+  --dark: #2a2b29; --dark-fg: #ffffff; --dark-mute: #cfd2cc; --dark-line: rgba(255, 255, 255, .1);
+  --sh1: 0 1px 2px rgba(20, 22, 18, .04), 0 4px 18px -6px rgba(20, 22, 18, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141513; --panel: #1d1f1c; --soft: #252723; --line: #2e312c; --fg: #e9ebe6; --text: #e9ebe6; --muted: #9a9e96;
+    --accent: #e9ebe6; --dark: #252723; --dark-fg: #e9ebe6; --good: #3fbf6f;
+  }
+}
+body { background: var(--bg) !important; font-size: 14px; }
+.content { padding-top: 14px !important; }
+.top { background: transparent !important; border-bottom: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+.content, main { background: transparent; }
+
+/* cards & tiles: white, 16px radius, soft shadow (like the Command Center) */
+.card { border-radius: 16px !important; border-color: var(--line) !important; box-shadow: var(--sh1) !important; padding: 18px !important; }
+.card.dark { background: var(--dark) !important; color: var(--dark-fg) !important; }
+.tile { border-radius: 16px !important; border: 1px solid var(--line) !important; border-top: 1px solid var(--line) !important; box-shadow: var(--sh1) !important; background: var(--panel) !important; padding: 14px 16px !important; min-height: 92px; }
+.tile b { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+h1, h2, h3, .card h2 { font-family: inherit !important; letter-spacing: -.015em; }
+.card h2 { font-size: 17px; font-weight: 700; }
+
+/* buttons & pills: charcoal primary, rounded */
+.btn { border-radius: 12px !important; font-weight: 600 !important; padding: 8px 14px; }
+.btn.primary { background: var(--dark) !important; border-color: var(--dark) !important; color: var(--dark-fg) !important; }
+.btn.sm { border-radius: 10px !important; }
+.chip, .pill { border-radius: 99px !important; }
+.tab { border-radius: 10px !important; font-weight: 600; }
+.tab[aria-selected="true"], .tab.on { background: var(--dark) !important; color: var(--dark-fg) !important; }
+.prog > div { background: var(--good) !important; }
+input, select, textarea { border-radius: 10px !important; }
+
+/* tables */
+table th { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+table td, table th { border-color: var(--line) !important; }

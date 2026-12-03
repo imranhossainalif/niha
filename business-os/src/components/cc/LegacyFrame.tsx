@@ -4,7 +4,7 @@ export function LegacyFrame({ route, title }: { route: string; title: string }) 
   const src = '/app?embed=1#' + route;
   return (
     <iframe key={src} src={src} title={title}
-      style={{ width: '100%', height: 'calc(100vh - 170px)', minHeight: 560, border: '1px solid var(--cc-line)', borderRadius: 16, background: 'var(--cc-panel)', boxShadow: 'var(--cc-sh)' }} />
+      style={{ width: '100%', height: 'calc(100vh - 170px)', minHeight: 560, border: 0, borderRadius: 16, background: 'transparent' }} />
   );
 }
 
@@ -18,7 +18,7 @@ export const RECORDS: { id: string; label: string; sub: string; tabs?: [string, 
   { id: 'overview', label: 'Business Overview', sub: 'Shob business er ek jaygay hishab' },
   { id: 'today', label: 'Today', sub: 'Ajker kaj, due ar taka' },
   { id: 'money', label: 'Money', sub: 'Accounts, transactions, loans, dues, income', tabs: [['overview', 'Overview'], ['accounts', 'Accounts'], ['transactions', 'Transactions'], ['loans', 'Loans'], ['dues', 'Dues'], ['upcoming', 'Upcoming income'], ['reports', 'Reports'], ['review', 'Review']] },
-  { id: 'tasks', label: 'Task list', sub: 'Shob business er kaj (classic)' },
+  { id: 'tasks', label: 'Task list', sub: 'Shob business er kaj ek list e' },
   { id: 'goals', label: 'Target & Goal', sub: 'Goals and progress' },
   { id: 'recovery', label: 'Recovery 90', sub: '90-din er plan' },
   { id: 'review', label: 'Weekly review', sub: 'Shoptaher review' },

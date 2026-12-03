@@ -3,7 +3,7 @@
 Self-hosted business OS for Imran Hossain Alif (Bangladesh), branded **EasyFounder** (logo files in `public/brand/`: `logo.png` green, `logo-white.png` for dark backgrounds, `mark*.png`, favicons). The original brief is `docs/ORIGINAL_BRIEF.md`
 (build order, product rules, integrations) — read it before large changes. Keep this file current when the architecture changes.
 
-**New AI session?** Read `docs/AI_HANDOFF.md` first (from the repo root: `business-os/docs/AI_HANDOFF.md`) — live access,
+**New AI session?** Read `docs/DEEPSEEK_START.md` first (current server, deploy loop, traps — it wins where older docs differ), then `docs/AI_HANDOFF.md` (from the repo root: `business-os/docs/AI_HANDOFF.md`) — live access,
 deploy rules, known issues, sanitized fixtures — and `docs/ai-access-checklist.md` (how Imran hands over access without
 pasting secrets into chat).
 
@@ -158,9 +158,10 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
 - **Sheets:** the Apps Script `deploy/sheets-push.gs` (runs in Imran's Google account every 30 min) uploads the sheet
   exports to `POST /api/integrations/sheets`; `runKcSync()` runs `scripts/kc_sync.py` and writes calls_daily/sales_team.
   The service-account pull (`sheets_sync`) is the alternative.
-- **Deploy:** production is `/opt/business-os` on the VPS (os.osmanhadi.live). `deploy/update.sh` (systemd timer
-  `bos-update`, every 5 min) pulls `claude/nice-wright-ngqxec` and rebuilds when it changed — **a push to that branch
-  goes live within minutes**, so run `npm run typecheck && npm test` before pushing. First install: `deploy/setup-vps.sh`.
+- **Deploy (Dec 2026):** Hostinger VPS 189.31.42.82 (8 GB RAM), Dokploy at `http://189.31.42.82:3000`, compose `easyfounder`
+  (composeId `EKtSXlH3fKyUd2PU9Z71N`) builds `claude/nice-wright-ngqxec`. Deploy is manual (Dokploy Deploy button or `POST /api/compose.deploy`),
+  ~4.5 min; stuck build → clean the deployment queue, then redeploy. Run `npm run typecheck && npm test` before pushing.
+  Live: https://os.easyfounder.si. The old `/opt/business-os` + `bos-update` timer setup (os.osmanhadi.live) is retired.
 - **API:** `/api/v1/docs/:collection[/:id]` (GET/POST/PUT/PATCH/DELETE, `If-Match` versions), `/api/v1/batch`, `/api/v1/sync`,
   `/api/v1/kb/search`, `/api/v1/reports/:business`, `/api/v1/ai/assistant`, `/api/v1/me`. Keys: `src/lib/apikeys.ts`
   (sha256 stored, shown once). Spec: `src/lib/openapi.ts` — **update it when adding endpoints**. MCP: `src/app/mcp/route.ts` + `src/lib/mcp.ts`.

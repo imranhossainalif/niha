@@ -11,8 +11,8 @@ const NODES = [
   { x: 54, y: 50, t: 'Generate Visuals', s: 'Image model · 6 scenes', icon: Image, st: 'run' },
   { x: 28, y: 50, t: 'Render Video', s: 'Video tool · 1080×1920', icon: Film, st: '' },
   { x: 2, y: 50, t: 'Approval', s: 'Imran approves before post', icon: CheckCircle2, st: '' },
-  { x: 28, y: 82, t: 'Publish', s: 'YouTube Shorts + Facebook', icon: Send, st: '' },
-  { x: 54, y: 82, t: 'Update Sheet', s: 'Log link + stats', icon: Globe, st: '' },
+  { x: 28, y: 76, t: 'Publish', s: 'YouTube Shorts + Facebook', icon: Send, st: '' },
+  { x: 54, y: 76, t: 'Update Sheet', s: 'Log link + stats', icon: Globe, st: '' },
 ];
 const EDGES: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]];
 
@@ -26,7 +26,7 @@ export default function Workflows() {
       <div className="cc-tabs"><button className="on">Editor</button><button>Runs</button><button>Settings</button><button>Versions</button></div>
       <div className="cc-split-r">
         <Card style={{ padding: 10 }}>
-          <div className="cc-canvas" style={{ minHeight: 470 }}>
+          <div className="cc-canvas" style={{ minHeight: 520 }}>
             <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} aria-hidden>
               {EDGES.map(([a, b]) => {
                 const A = NODES[a], B = NODES[b];

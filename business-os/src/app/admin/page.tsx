@@ -10,6 +10,7 @@ import { BIZ, BIZ_IDS } from '@/lib/business';
 import { getConfig, saveConfig } from '@/lib/inbox/store';
 import { configStatus } from '@/lib/config';
 import { IntegrationsForm } from '@/components/IntegrationsForm';
+import { latestHealth } from '@/lib/health';
 import { InboxTest } from '@/components/InboxTest';
 import { FALLBACK_DEFAULT } from '@/lib/inbox/format';
 import { webStatus } from '@/lib/inbox/web';
@@ -37,6 +38,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     getConfig(),
   ]);
   const integrations = await configStatus();
+  const health = await latestHealth().catch(() => null);
   const [web, pairs] = await Promise.all([webStatus().catch(() => ({ pages: 0, last: null as string | null })), pairCount().catch(() => 0)]);
 
   async function saveUser(fd: FormData) {
@@ -174,7 +176,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <h2 className="font-semibold">Integrations</h2>
         <p className="text-sm">Kon API kaj korche, credit/limit koto baki: <Link className="link" href="/settings">Settings → API o connection</Link></p>
         <p className="muted text-sm">Key ekhane save korle server e encrypted thake, 30 second er moddhe chalu hoy, restart lage na. Faka rakhle ager value thake; muchte chaile <code>-</code> likhun. Server .env e thaka value shob shomoy agradhikar pay.</p>
-        <IntegrationsForm integrations={integrations} isOwner={me.role === 'owner'} back="/admin" />
+        <IntegrationsForm integrations={integrations} isOwner={me.role === 'owner'} back="/admin" health={health} />
       </section>
 
       <section className="card grid gap-2">

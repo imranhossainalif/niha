@@ -82,7 +82,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               {!!it.keys?.length && (
                 <details>
                   <summary className="cursor-pointer text-sm font-semibold">{isOwner ? 'Key bosan / bodlan' : 'Kon key boshano'}</summary>
-                  <div className="mt-2"><IntegrationsForm integrations={integrations} isOwner={isOwner} back="/settings" only={it.keys} /></div>
+                  <div className="mt-2"><IntegrationsForm integrations={integrations} isOwner={isOwner} back="/settings" only={it.keys} health={h} /></div>
                 </details>
               )}
             </section>
@@ -94,7 +94,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <details>
           <summary className="cursor-pointer font-semibold">Shob key ek shathe (AI jobs, Google Sheets id, ityadi)</summary>
           <p className="muted my-2 text-sm">Key server e encrypted thake, 30 second er moddhe chalu hoy. Faka rakhle ager value thake; muchte <code>-</code> likhun. Server .env er value agradhikar pay.</p>
-          <IntegrationsForm integrations={integrations} isOwner={isOwner} back="/settings" />
+          <IntegrationsForm integrations={integrations} isOwner={isOwner} back="/settings" health={h} />
         </details>
       </section>
     </main>

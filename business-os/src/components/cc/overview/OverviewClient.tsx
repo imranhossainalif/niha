@@ -201,8 +201,8 @@ export function OverviewClient() {
         <section className="cc-card">
           <div className="cc-card-head"><div><h2>Connected Tools</h2><div className="cc-row-s">{d?.health_checked_at ? 'checked ' + ago(d.health_checked_at) : 'not checked yet'}</div></div><Link href="/integrations" className="cc-btn sm">Manage</Link></div>
           <div className="cc-g2" style={{ gap: 8 }}>
-            {(d?.tools ?? []).map((t) => (
-              <div key={t.id} title={t.summary} style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1px solid var(--cc-line)', borderRadius: 12, padding: '9px 12px' }}>
+            {[...(d?.tools ?? [])].sort((a, b) => ({ ok: 0, warn: 1, bad: 2, off: 3 } as Record<string, number>)[a.status] - ({ ok: 0, warn: 1, bad: 2, off: 3 } as Record<string, number>)[b.status]).map((t) => (
+              <div key={t.id} title={t.summary} style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1.5px solid ' + (t.status === 'ok' ? '#8fcb93' : t.status === 'warn' ? '#f0c87a' : t.status === 'bad' ? '#ee9a9e' : 'var(--cc-line)'), background: t.status === 'ok' ? 'var(--cc-green-soft)' : t.status === 'warn' ? 'var(--cc-amber-soft)' : t.status === 'bad' ? 'var(--cc-red-soft)' : 'transparent', borderRadius: 12, padding: '9px 12px' }}>
                 <span style={{ width: 9, height: 9, borderRadius: 9, flex: 'none', background: t.status === 'ok' ? 'var(--cc-green)' : t.status === 'warn' ? 'var(--cc-amber)' : t.status === 'bad' ? 'var(--cc-red)' : '#b9bdb5' }} />
                 <span style={{ flex: 1, fontWeight: 600, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
               </div>

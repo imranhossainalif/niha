@@ -7,6 +7,8 @@ FROM base AS build
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# cap the build's memory (shared 8 GB VPS); a stalled build blocked deploys in Dec 2026
+ENV NODE_OPTIONS=--max-old-space-size=2048 NEXT_TELEMETRY_DISABLED=1
 RUN npx prisma generate && npx next build
 
 FROM base AS run

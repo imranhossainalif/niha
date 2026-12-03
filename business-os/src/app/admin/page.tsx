@@ -107,7 +107,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     <main className="mx-auto grid max-w-5xl gap-4 p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">Admin</h1>
-        <nav className="flex gap-2"><Link className="btn" href="/">Home</Link><Link className="btn" href="/settings">Settings</Link><a className="btn" href="/app">Dashboard</a></nav>
+        <nav className="flex gap-2"><Link className="btn" href="/dashboard">Command Center</Link><Link className="btn" href="/home">Home</Link><Link className="btn" href="/settings">Settings</Link><a className="btn" href="/app">Dashboard</a></nav>
       </header>
       {sp.msg && <p className="card text-sm">{MSG[sp.msg] ?? sp.msg}</p>}
       {newKeyShown && (

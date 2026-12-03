@@ -133,8 +133,8 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
 - **Team tasks (multi-agent, Dec 2026):** `src/lib/agents/flow.ts` — ONE task, several agents, each on its own provider/model (`agent_flows`,
   business-scoped). Steps run when their `needs` are done (independent ones in parallel); costly steps (`approval: true`, e.g. video) wait for the
   owner's OK; earlier outputs feed later prompts (headings CAPTION / REEL SCRIPT / IMAGE PROMPT / VIDEO PROMPT / FINAL CAPTION, `section()`).
-  Template `social_post`: Strategist (Claude) → Script writer (ChatGPT via OpenRouter) → Image maker (Grok Imagine; Gemini Nano Banana once that key
-  has paid quota) ∥ Compliance checker (DeepSeek) →
+  Template `social_post`: Strategist (Claude) → Script writer (DeepSeek, owner's pick) → Image maker (Grok Imagine; Gemini Nano Banana once that key
+  has paid quota) ∥ Compliance checker (Claude Haiku) →
   Video maker (Grok Imagine, image-to-video, needs OK) ∥ Publisher (Social DRAFT, never publishes). Models are picked from the live lists.
   Providers: `complete()`, `generateImage()` (Gemini generateContent IMAGE, or OpenAI-style /images/generations), `generateVideo()` (xAI
   /videos/generations + poll) in `src/lib/ai/providers.ts`; files via `saveBuffer` (media volume, public /media). Runs in the worker as job

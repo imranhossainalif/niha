@@ -10,7 +10,6 @@ export type HostingerVps = {
   vm: { id: number; hostname: string; state: string; plan: string | null; cpus: number | null; memory_mb: number | null; disk_mb: number | null; ip: string | null };
   latest: { at: string | null; cpu: number | null; ram_mb: number | null; disk_gb: number | null; uptime_s: number | null; in_bytes: number | null; out_bytes: number | null };
   series: { t: number; cpu: number | null; ram_mb: number | null }[];
-  error?: undefined;
 };
 
 let cache: { at: number; key: string; data: HostingerVps | { error: string } } | null = null;

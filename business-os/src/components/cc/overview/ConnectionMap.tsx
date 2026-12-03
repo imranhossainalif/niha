@@ -10,10 +10,10 @@ import { iconUrl, avatarOf } from '../bots/avatars';
 import './connmap.css';
 
 type Conn = Overview['connections'][number];
-const STATUS: Record<Conn['status'], { c: string; label: string }> = {
+export const STATUS: Record<Conn['status'], { c: string; label: string }> = {
   ok: { c: '#22a55a', label: 'Live' }, warn: { c: '#d98a14', label: 'Online, key lagbe' }, bad: { c: '#d8434a', label: 'Error' }, off: { c: '#b3b7af', label: 'Connect hoy nai' },
 };
-const BRAND: Record<string, { c: string; t: string }> = {
+export const BRAND: Record<string, { c: string; t: string }> = {
   anthropic: { c: '#d97757', t: 'Cl' }, openai: { c: '#10a37f', t: 'GPT' }, deepseek: { c: '#4d6bfe', t: 'DS' }, gemini: { c: '#5b7cf6', t: 'Ge' },
   xai: { c: '#2b2c2a', t: 'X' }, openrouter: { c: '#6467f2', t: 'OR' }, bots: { c: '#8b6ef0', t: 'Bot' }, n8n: { c: '#ea4b71', t: 'n8n' },
   meta_page: { c: '#0866ff', t: 'M' }, social: { c: '#e1306c', t: 'So' }, nuport: { c: '#f08c2e', t: 'Nu' }, sheets: { c: '#0f9d58', t: 'Sh' }, worker: { c: '#5b5f5a', t: 'W' },
@@ -27,8 +27,9 @@ const CLUSTERS = [
   { id: 'data', label: 'BUSINESS DATA', ids: ['nuport', 'sheets'], a0: 60, a1: 112, c1: '#22a55a', c2: '#0e9f9a', out: false },
 ] as const;
 type Cluster = (typeof CLUSTERS)[number];
+export const hrefFor = (c: Conn) => HREF[c.id] ?? (c.kind === 'model' ? '/keys' : '/integrations');
 
-const W = 1000, H = 672, CX = 500, CY = 338, NRX = 384, NRY = 264;
+const W = 1000, H = 616, CX = 500, CY = 306, NRX = 378, NRY = 242;
 const rad = (d: number) => (d * Math.PI) / 180;
 const onEllipse = (rx: number, ry: number, a: number) => ({ x: CX + rx * Math.cos(rad(a)), y: CY + ry * Math.sin(rad(a)) });
 const f = (n: number) => n.toFixed(1);
@@ -154,7 +155,7 @@ export function ConnectionMap({ connections, bots, brain, icons }: { connections
         {layout.map((n) => {
           const st = STATUS[n.c.status], br = BRAND[n.c.id] ?? { c: '#6b6f68', t: n.c.name.slice(0, 2) };
           const off = n.c.status === 'off';
-          const go = HREF[n.c.id] ?? (n.cl.id === 'models' ? '/keys' : '/integrations');
+          const go = hrefFor(n.c);
           return (
             <g key={n.c.id} className={'cx-node' + (hover === n.c.id ? ' hl' : '')} transform={`translate(${f(n.x)} ${f(n.y)})`}
               onMouseEnter={() => setHover(n.c.id)} onMouseLeave={() => setHover(null)} onClick={() => router.push(go)}>
@@ -180,6 +181,36 @@ export function ConnectionMap({ connections, bots, brain, icons }: { connections
           <div style={{ opacity: 0.85, marginTop: 3 }}>{hov.c.detail}</div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Side panel next to the map: counts per status + what needs fixing, worst first. */
+export function ConnectionList({ connections }: { connections: Conn[] }) {
+  const count = (k: Conn['status']) => connections.filter((c) => c.status === k).length;
+  const rank: Record<Conn['status'], number> = { bad: 0, warn: 1, off: 2, ok: 3 };
+  const todo = connections.filter((c) => c.status !== 'ok').sort((a, b) => rank[a.status] - rank[b.status]);
+  return (
+    <div className="cx-side">
+      <div className="cx-counts">
+        {(['ok', 'warn', 'bad', 'off'] as const).map((k) => (
+          <div key={k}><b style={{ color: k === 'off' ? '#8a8d86' : STATUS[k].c }}>{count(k)}</b><span>{k === 'ok' ? 'Live' : k === 'warn' ? 'Key lagbe' : k === 'bad' ? 'Error' : 'Off'}</span></div>
+        ))}
+      </div>
+      <div className="cx-side-h">{todo.length ? 'Thik korte hobe' : 'Shob live'}</div>
+      {todo.length === 0 && <div className="cc-row-s">Kono connection e somossa nei.</div>}
+      <div className="cx-todo">
+        {todo.map((c) => {
+          const br = BRAND[c.id] ?? { c: '#6b6f68', t: c.name.slice(0, 2) };
+          return (
+            <a key={c.id} href={hrefFor(c)} title={c.detail}>
+              <span className="m" style={{ background: c.status === 'off' ? '#e4e6e1' : br.c, color: c.status === 'off' ? '#9a9e96' : '#fff' }}>{br.t}</span>
+              <span className="t"><b>{c.name.replace(' (Anthropic)', '')}</b><i>{c.detail}</i></span>
+              <span className="d" style={{ background: STATUS[c.status].c }} />
+            </a>
+          );
+        })}
+      </div>
     </div>
   );
 }

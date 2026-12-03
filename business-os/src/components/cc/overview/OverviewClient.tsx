@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Bot, ListChecks, Zap, ShieldCheck, Wallet, Plus, Upload, Workflow, Activity, Server as ServerIc, RefreshCw, MessageSquare, AlertTriangle, Database, CheckCircle2 } from 'lucide-react';
 import type { Overview } from '@/lib/cc/overview';
 import { ActivityChart } from './ActivityChart';
-import { ConnectionMap } from './ConnectionMap';
+import { ConnectionMap, ConnectionList } from './ConnectionMap';
 import { Spark, Donut, Badge } from '../ui';
 
 type HVps = { vm: { id: number; hostname: string; state: string; plan: string | null; cpus: number | null; memory_mb: number | null; disk_mb: number | null }; latest: { at: string | null; cpu: number | null; ram_mb: number | null; disk_gb: number | null; uptime_s: number | null } } | { error: string } | null;
@@ -156,11 +156,17 @@ export function OverviewClient() {
         </section>
       </div>
 
-      <section className="cc-card" style={{ padding: 0, overflow: 'hidden' }}>
+      <div className="cc-split-r">
+        <section className="cc-card" style={{ padding: 0, overflow: 'hidden' }}>
           <div className="cc-card-head" style={{ padding: '18px 20px 0', marginBottom: 0 }}><div><h2>Connections</h2><div className="cc-row-s">Live</div></div>
             <button className="cc-btn sm" onClick={runChecks} disabled={checking}><RefreshCw />{checking ? 'Checking…' : 'Check now'}</button></div>
           {d ? <ConnectionMap connections={d.connections} bots={d.bots} brain={d.brain} icons={d.icons} /> : <div className="cc-empty">Loading…</div>}
-      </section>
+        </section>
+        <section className="cc-card">
+          <div className="cc-card-head"><div><h2>Connection status</h2><div className="cc-row-s">{d?.health_checked_at ? 'checked ' + ago(d.health_checked_at) : 'not checked yet'}</div></div></div>
+          {d ? <ConnectionList connections={d.connections} /> : <div className="cc-empty">Loading…</div>}
+        </section>
+      </div>
 
       <div className="cc-g2">
         <section className="cc-card">

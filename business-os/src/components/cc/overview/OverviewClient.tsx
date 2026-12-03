@@ -156,7 +156,13 @@ export function OverviewClient() {
         </section>
       </div>
 
-      <div className="cc-g3" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)' }}>
+      <section className="cc-card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div className="cc-card-head" style={{ padding: '18px 20px 0', marginBottom: 0 }}><div><h2>Connections</h2><div className="cc-row-s">Live</div></div>
+            <button className="cc-btn sm" onClick={runChecks} disabled={checking}><RefreshCw />{checking ? 'Checking…' : 'Check now'}</button></div>
+          {d ? <ConnectionMap connections={d.connections} bots={d.bots} brain={d.brain} icons={d.icons} /> : <div className="cc-empty">Loading…</div>}
+      </section>
+
+      <div className="cc-g2">
         <section className="cc-card">
           <div className="cc-card-head"><h2>AI Cost</h2><span className="cc-muted" style={{ fontSize: 13 }}>{d?.stats.ai.month}</span></div>
           {d && d.costs.length > 0 ? (
@@ -175,11 +181,6 @@ export function OverviewClient() {
           <div className="cc-row-s" style={{ marginTop: 10, fontSize: 11.5 }}>FACT: token counts from EasyFounder's own Claude calls. HYPOTHESIS: $ is estimated from Anthropic list prices. Bot server models (DeepSeek etc.) are billed on their providers' dashboards.</div>
         </section>
 
-        <section className="cc-card">
-          <div className="cc-card-head"><div><h2>Connections</h2><div className="cc-row-s">Live map · hover a node</div></div>
-            <button className="cc-btn sm" onClick={runChecks} disabled={checking}><RefreshCw />{checking ? 'Checking…' : 'Check now'}</button></div>
-          {d ? <ConnectionMap connections={d.connections} bots={d.bots} brain={d.brain} icons={d.icons} /> : <div className="cc-empty">Loading…</div>}
-        </section>
 
         <section className="cc-card">
           <div className="cc-card-head"><h2>Live Activity</h2><Activity size={18} className="cc-muted" /></div>

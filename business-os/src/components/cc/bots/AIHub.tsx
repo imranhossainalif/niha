@@ -135,6 +135,10 @@ function ChatView({ s, botList, brain, teams, providers, modelsLoaded, tasks, re
   const [mode, setMode] = useState<Mode>('chat');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // Live progress of the reply being streamed: when it started and how much the model has "thought".
+  // Reasoning models (Ergo, DeepSeek V4.1, Grok) send thinking first, so without this the chat looks frozen.
+  const [live, setLive] = useState<{ t0: number; think: number } | null>(null);
+  const [, setClock] = useState(0);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const abort = useRef<AbortController | null>(null);
@@ -142,6 +146,8 @@ function ChatView({ s, botList, brain, teams, providers, modelsLoaded, tasks, re
   const ta = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => { setMsgs(loadStore()); }, []);
+  // tick once a second while a reply streams, so the elapsed counter moves even when no token has arrived
+  useEffect(() => { if (!busy) return; const id = setInterval(() => setClock((n) => n + 1), 1000); return () => clearInterval(id); }, [busy]);
   useEffect(() => { if (Object.keys(msgs).length) saveStore(msgs); }, [msgs]);
 
   // first target from the URL (?bot= ?team= ?model= ?mode=task), else the Brain bot, else the first model
@@ -207,11 +213,13 @@ function ChatView({ s, botList, brain, teams, providers, modelsLoaded, tasks, re
     push(k, (m) => [...m, { role: 'user', text: qText, at: Date.now() }, { role: 'assistant', text: '', who, at: Date.now() }]);
     const ctl = new AbortController();
     abort.current = ctl;
+    setLive({ t0: Date.now(), think: 0 });
     const add = (t: string, error = false) => push(k, (m) => {
       const c = [...m]; const last = c[c.length - 1];
       if (last && last.role === 'assistant') c[c.length - 1] = { ...last, text: last.text + t, error: error || last.error };
       return c;
     });
+    const think = (t: string) => setLive((l) => (l ? { ...l, think: l.think + t.length } : l));
     try {
       const r = target.kind === 'bot'
         ? await fetch('/api/bots/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ bot: target.id, text: qText }), signal: ctl.signal })
@@ -221,10 +229,10 @@ function ChatView({ s, botList, brain, teams, providers, modelsLoaded, tasks, re
         const j = await r.json().catch(() => ({}));
         throw new Error((j as { error?: { message?: string } }).error?.message || 'Error ' + r.status);
       }
-      await readStream(r.body, (t) => add(t));
+      await readStream(r.body, (t) => add(t), think);
     } catch (e) {
       if ((e as Error).name !== 'AbortError') add('⚠ ' + String((e as Error).message || e), true);
-    } finally { setBusy(false); abort.current = null; }
+    } finally { setBusy(false); setLive(null); abort.current = null; }
   };
 
   // rail data
@@ -243,6 +251,13 @@ function ChatView({ s, botList, brain, teams, providers, modelsLoaded, tasks, re
 
   const myTasks = tasks.filter((t) => (bot && t.bot_id === bot.id) || (team && (t.team === team.id || t.team === team.name))).slice(0, 8);
   const starters = isBrain ? STARTERS.brain : bot ? STARTERS.bot : team ? STARTERS.team : STARTERS.model;
+  // "24s · vabche" under the dots — so a reasoning model that thinks for a minute never looks frozen.
+  const waitInfo = (i: number) => {
+    if (!busy || !live || i !== list.length - 1) return null;
+    const sec = Math.max(0, Math.round((Date.now() - live.t0) / 1000));
+    const th = live.think >= 1000 ? (live.think / 1000).toFixed(1) + 'k' : String(live.think);
+    return { sec, label: live.think > 0 ? `vabche · ${th}` : 'model er opekkhay' };
+  };
 
   return (
     <div className="hub-chat">
@@ -325,7 +340,16 @@ function ChatView({ s, botList, brain, teams, providers, modelsLoaded, tasks, re
                   {bot && s ? <BotAvatar icon={avatarOf(s, bot)} size={30} /> : prov ? <MDot p={prov} size={30} /> : <TeamIc size={30} />}
                   <div className="a">
                     <b>{m.who}</b>
-                    {m.text ? <div className={'x' + (m.error ? ' err' : '')}>{m.text}</div> : <span className="hub-typing"><i /><i /><i /></span>}
+                    {m.text ? <div className={'x' + (m.error ? ' err' : '')}>{m.text}</div> : (
+                      <span className="hub-typing">
+                        <i /><i /><i />
+                        {(() => {
+                          const w = waitInfo(i);
+                          if (!w) return null;
+                          return <em className="hub-wait">{w.sec}s · {w.label}{w.sec > 25 ? ' — onno model e switch korleo ei chat theke jabe' : ''}</em>;
+                        })()}
+                      </span>
+                    )}
                     {m.text && !m.error && <div className="tools">
                       <button className="hub-mini" onClick={() => navigator.clipboard?.writeText(m.text)}><Copy />Copy</button>
                       {bot && <button className="hub-mini" onClick={() => { setMode('task'); setText(m.text.slice(0, 1500)); ta.current?.focus(); }}><ListChecks />Task banao</button>}

@@ -93,6 +93,7 @@ export async function chatStream(pid: string, model: string, messages: ChatMsg[]
           try {
             const e = JSON.parse(line.slice(5));
             if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') ctl.enqueue(sse({ choices: [{ delta: { content: e.delta.text } }] }));
+            if (e.type === 'content_block_delta' && e.delta?.type === 'thinking_delta') ctl.enqueue(sse({ choices: [{ delta: { reasoning: e.delta.thinking } }] }));
             if (e.type === 'message_start') Object.assign(usage, e.message?.usage ?? {});
             if (e.type === 'message_delta' && e.usage) usage.output_tokens = e.usage.output_tokens;
             if (e.type === 'error') ctl.enqueue(sse({ error: { message: e.error?.message || 'Claude error' } }));
@@ -125,8 +126,12 @@ export async function chatStream(pid: string, model: string, messages: ChatMsg[]
         try {
           const j = JSON.parse(line.slice(5));
           if (j.usage) usage = j.usage;
-          const t = j.choices?.[0]?.delta?.content;
-          if (t) ctl.enqueue(sse({ choices: [{ delta: { content: t } }] }));
+          const d = j.choices?.[0]?.delta as { content?: string; reasoning?: string; reasoning_content?: string } | undefined;
+          if (d?.content) ctl.enqueue(sse({ choices: [{ delta: { content: d.content } }] }));
+          // Reasoning models (Ergo always reasons, DeepSeek/Grok too) send thinking first. Forward it as
+          // "reasoning" so the UI can show that work is happening; the answer itself only carries content.
+          const rsn = d?.reasoning ?? d?.reasoning_content;
+          if (rsn) ctl.enqueue(sse({ choices: [{ delta: { reasoning: rsn } }] }));
           if (j.error) ctl.enqueue(sse({ error: { message: j.error.message || 'provider error' } }));
         } catch { /* partial */ }
       }

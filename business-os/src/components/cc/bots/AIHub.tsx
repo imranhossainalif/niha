@@ -16,6 +16,7 @@ import { Setup } from './Setup';
 import { TeamDialog, confirmDelete } from './dialogs';
 import { GROUP_ORDER, groupName, groupOf } from './groups';
 import { readStream } from './stream';
+import { ModelSwitcher } from './ModelSwitcher';
 import './hub.css';
 
 type Provider = { id: string; name: string; color: string; configured: boolean; models: string[]; error: string | null };
@@ -25,9 +26,22 @@ type Msg =
   | { role: 'task'; taskId: string; text: string; at: number };
 type Mode = 'chat' | 'task';
 
-const keyOf = (t: Target | null) => (!t ? '' : t.kind === 'model' ? 'model:' + t.provider : t.kind + ':' + t.id);
+// All direct models share ONE thread ('model:all'), so switching model mid-chat keeps the conversation.
+const keyOf = (t: Target | null) => (!t ? '' : t.kind === 'model' ? 'model:all' : t.kind + ':' + t.id);
+const LAST_MODEL = 'ef-hub-model';
 const STORE = 'ef-hub-v1';
-const loadStore = (): Record<string, Msg[]> => { try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch { return {}; } };
+const loadStore = (): Record<string, Msg[]> => {
+  try {
+    const all: Record<string, Msg[]> = JSON.parse(localStorage.getItem(STORE) || '{}');
+    // older per-provider model threads ('model:openai', …) are merged into the shared one, nothing is dropped
+    const old = Object.keys(all).filter((k) => k.startsWith('model:') && k !== 'model:all');
+    if (old.length) {
+      all['model:all'] = [...(all['model:all'] ?? []), ...old.flatMap((k) => all[k])].sort((a, b) => a.at - b.at);
+      for (const k of old) delete all[k];
+    }
+    return all;
+  } catch { return {}; }
+};
 const saveStore = (m: Record<string, Msg[]>) => { try { localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.slice(-80)])))); } catch { /* storage full or blocked */ } };
 
 const PILL: Record<Task['status'], string> = { working: 'work', needs_input: 'ask', completed: 'done', failed: 'fail', cancelled: 'idle' };
@@ -138,9 +152,12 @@ function ChatView({ s, botList, brain, teams, providers, modelsLoaded, tasks, re
     const tm = team && teams.find((t) => t.id === team);
     if (tm) { setTarget({ kind: 'team', id: tm.id }); setMode('task'); return; }
     const pv = mdl && providers.find((p) => p.id === mdl);
-    if (pv && pv.models[0]) { setTarget({ kind: 'model', provider: pv.id, model: pv.models[0] }); return; }
+    const last = (() => { try { return JSON.parse(localStorage.getItem(LAST_MODEL) || 'null') as { provider: string; model: string } | null; } catch { return null; } })();
+    if (pv && pv.models[0]) { const m = last?.provider === pv.id && pv.models.includes(last.model) ? last.model : pv.models[0]; setTarget({ kind: 'model', provider: pv.id, model: m }); return; }
     const b = (want && botList.find((x) => x.id === want || x.name === want)) || brain || botList[0];
     if (b) { setTarget({ kind: 'bot', id: b.id }); return; }
+    const lp = last && providers.find((x) => x.id === last.provider && x.models.includes(last.model));
+    if (lp && last) { setTarget({ kind: 'model', provider: lp.id, model: last.model }); return; }
     const p = providers.find((x) => x.models.length);
     if (p) setTarget({ kind: 'model', provider: p.id, model: p.models[0] });
   }, [s, modelsLoaded, params, target, teams, providers, botList, brain]);
@@ -160,7 +177,11 @@ function ChatView({ s, botList, brain, teams, providers, modelsLoaded, tasks, re
   const canChat = target?.kind === 'bot' || target?.kind === 'model';
   const effMode: Mode = !canChat ? 'task' : !canTask ? 'chat' : mode;
 
-  const pick = (t: Target) => { setTarget(t); if (t.kind === 'team') setMode('task'); setTimeout(() => ta.current?.focus(), 30); };
+  const pick = (t: Target) => {
+    setTarget(t); if (t.kind === 'team') setMode('task');
+    if (t.kind === 'model') { setModel((x) => ({ ...x, [t.provider]: t.model })); try { localStorage.setItem(LAST_MODEL, JSON.stringify({ provider: t.provider, model: t.model })); } catch { /* blocked */ } }
+    setTimeout(() => ta.current?.focus(), 30);
+  };
   const push = (k: string, f: (m: Msg[]) => Msg[]) => setMsgs((all) => ({ ...all, [k]: f(all[k] ?? []) }));
 
   const send = async (raw?: string) => {
@@ -276,12 +297,10 @@ function ChatView({ s, botList, brain, teams, providers, modelsLoaded, tasks, re
           {bot && s ? <BotAvatar icon={avatarOf(s, bot)} size={40} /> : team ? <TeamIc size={40} /> : prov ? <MDot p={prov} size={40} /> : <span className="cc-row-ic"><Brain /></span>}
           <div className="t">
             <b>{name}</b>
-            <span>{isBrain ? 'Main Brain · team task gulo eke diye cholbe' : bot ? groupName(groupOf(bot.name)) + ' · nijer model, memory ar computer ache' : team ? team.members.length + ' member · Brain bot lead kore' : prov ? 'Direct model · history ei browser e thake' : 'Bam theke kauke select korun'}</span>
+            <span>{isBrain ? 'Main Brain · team task gulo eke diye cholbe' : bot ? groupName(groupOf(bot.name)) + ' · nijer model, memory ar computer ache' : team ? team.members.length + ' member · Brain bot lead kore' : prov ? 'Direct model · model bodlale chat ta ek thake' : 'Bam theke kauke select korun'}</span>
           </div>
           {prov && target?.kind === 'model' && (
-            <select value={curModel} onChange={(e) => { setModel((x) => ({ ...x, [prov.id]: e.target.value })); setTarget({ kind: 'model', provider: prov.id, model: e.target.value }); }}>
-              {prov.models.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
+            <ModelSwitcher providers={providers} value={{ provider: prov.id, model: curModel }} onChange={(v) => pick({ kind: 'model', ...v })} />
           )}
           {list.length > 0 && <button className="cc-btn sm" onClick={() => setMsgs((a) => ({ ...a, [key]: [] }))} title="Ei browser theke chat muche felun"><Trash2 />Clear</button>}
         </div>

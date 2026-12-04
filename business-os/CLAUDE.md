@@ -173,7 +173,8 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   switching view with the Chat/Agents tabs. Chat view: rail (search, pinned Brain, bots grouped by name rules in `groups.ts`, teams, models) ·
   thread · context panel (status, icon, computer, recent tasks). One composer, two modes: **Chat** (streamed: `/api/bots/chat` or `/api/models/chat`)
   and **Task** (`api.startTask`, tracked inline with status, question + reply, result; tasks poll every 10 s). Teams are task-only, models chat-only.
-  History is kept per target in localStorage (`ef-hub-v1`, last 80). Agents view: Brain hero, live stats, grouped bot cards (Chat / Task / Computer /
+  History is kept per target in localStorage (`ef-hub-v1`, last 80); all direct models share ONE thread (`model:all`), so the header
+  **model switcher** (`ModelSwitcher.tsx`: "kajer jonno best" suggestions via `presetPicks()` from live model lists + search) can change model mid-chat. Agents view: Brain hero, live stats, grouped bot cards (Chat / Task / Computer /
   icon), teams, model providers. Links: `/chat?bot=<id>&mode=task`, `/chat?team=<id>`, `/chat?model=<provider>`. Dialogs in `dialogs.tsx`.
 - **Direct models (Universal Chat):** `src/lib/ai/providers.ts` — OpenAI, DeepSeek, Gemini, xAI, OpenRouter, Meta Muse (Meta Model API,
   `https://api.meta.ai/v1`, key `META_MODEL_API_KEY`; all OpenAI-compatible) and Anthropic, keys in Admin → Integrations "AI models (Universal Chat)". Model lists are read live from each provider's /models (10 min

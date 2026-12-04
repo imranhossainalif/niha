@@ -187,8 +187,12 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   exports to `POST /api/integrations/sheets`; `runKcSync()` runs `scripts/kc_sync.py` and writes calls_daily/sales_team.
   The service-account pull (`sheets_sync`) is the alternative.
 - **Deploy (Dec 2026):** Hostinger VPS 189.31.42.82 (8 GB RAM), Dokploy at `http://189.31.42.82:3000`, compose `easyfounder`
-  (composeId `EKtSXlH3fKyUd2PU9Z71N`) builds `claude/nice-wright-ngqxec`. Deploy is manual (Dokploy Deploy button or `POST /api/compose.deploy`),
-  ~4.5 min; stuck build → clean the deployment queue, then redeploy. Run `npm run typecheck && npm test` before pushing.
+  (composeId `EKtSXlH3fKyUd2PU9Z71N`). **The VPS never builds:** a push to `claude/nice-wright-ngqxec` that touches `business-os/`
+  runs `.github/workflows/easyfounder-image.yml`, which builds on GitHub and pushes `ghcr.io/imranhossainalif/easyfounder:latest`
+  (+ `:<sha>`). web and worker both use that image (`pull_policy: always`); deploy = Dokploy Deploy button after the Action is green.
+  Why: building on the 8 GB VPS (two parallel `next build`s for web + worker) froze the whole server on 4 Dec 2026, taking
+  kidscarebd.com, boirag, n8n and Rakazo down until a reboot. Never put `build:` back in the Dokploy compose.
+  Run `npm run typecheck && npm test` before pushing.
   Live: https://os.easyfounder.si. The old `/opt/business-os` + `bos-update` timer setup (os.osmanhadi.live) is retired.
 - **API:** `/api/v1/docs/:collection[/:id]` (GET/POST/PUT/PATCH/DELETE, `If-Match` versions), `/api/v1/batch`, `/api/v1/sync`,
   `/api/v1/kb/search`, `/api/v1/reports/:business`, `/api/v1/ai/assistant`, `/api/v1/me`. Keys: `src/lib/apikeys.ts`

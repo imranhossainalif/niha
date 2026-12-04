@@ -13,6 +13,7 @@ export const CONFIG_FIELDS = [
   { key: 'DEEPSEEK_API_KEY', label: 'DeepSeek API key', group: 'AI models (Universal Chat)', secret: true, help: 'platform.deepseek.com → API keys' },
   { key: 'GEMINI_API_KEY', label: 'Google Gemini API key', group: 'AI models (Universal Chat)', secret: true, help: 'aistudio.google.com → Get API key' },
   { key: 'XAI_API_KEY', label: 'xAI (Grok) API key', group: 'AI models (Universal Chat)', secret: true, help: 'console.x.ai → API keys' },
+  { key: 'META_MODEL_API_KEY', label: 'Meta Muse (Muse Spark) API key', group: 'AI models (Universal Chat)', secret: true, help: 'dev.meta.ai → Meta Model API → API keys (public preview)' },
   { key: 'OPENROUTER_API_KEY', label: 'OpenRouter API key (onek model ek key e)', group: 'AI models (Universal Chat)', secret: true, help: 'openrouter.ai → Keys' },
   { key: 'RAKAZO_URL', label: 'Bot server address (Rakazo)', group: 'AI bots (Rakazo)', secret: false, help: 'default https://bots.easyfounder.si' },
   { key: 'RAKAZO_API_KEY', label: 'Bot server API key', group: 'AI bots (Rakazo)', secret: true, help: 'bots.easyfounder.si → Settings → API keys → Create key (shown once)' },

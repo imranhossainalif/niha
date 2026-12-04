@@ -71,9 +71,10 @@ export async function chatStream(bot: string, text: string): Promise<Response> {
 }
 
 /** The instruction the Brain bot gets when a whole team is given a task. Pure, tested. */
-export function teamBrief(team: { name: string; members: string[]; goal?: string }, task: string) {
+export function teamBrief(team: { name: string; members: string[]; goal?: string; businessName?: string }, task: string) {
   return [
     `TEAM TASK for team "${team.name}".`,
+    team.businessName ? `This team works only for the business "${team.businessName}". Keep every answer about this business.` : '',
     team.goal ? `Team purpose: ${team.goal}` : '',
     `Team members (message them by name, they are your teammates): ${team.members.join(', ')}.`,
     'You are the lead. Split the task into parts, give each part to the member best suited for it, check their answers,',

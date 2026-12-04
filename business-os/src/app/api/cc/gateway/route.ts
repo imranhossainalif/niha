@@ -9,7 +9,7 @@ import { costUsd } from '@/lib/cc/overview';
 import { audit } from '@/lib/cc/audit';
 
 export const dynamic = 'force-dynamic';
-const PIDS = ['anthropic', 'openai', 'deepseek', 'gemini', 'xai', 'openrouter'] as const;
+const PIDS = ['anthropic', 'openai', 'deepseek', 'gemini', 'xai', 'openrouter', 'meta'] as const;
 
 /** Providers with live status and this month's use, the gateway rules, and the last fallback/limit events. */
 export const GET = handle(async (req: Request) => {

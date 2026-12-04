@@ -4,9 +4,10 @@ import type { Principal } from '../access';
 import { isFull } from '../access';
 import { memoryText } from '../cc/memory';
 import { audit } from '../cc/audit';
+import { BIZ, bizName } from '../business';
 import { createTask, getTask, listBots, rakazoSettings, teamBrief, type RakazoTask } from './rakazo';
 
-export type Team = { name: string; members: string[]; goal?: string; created_at?: string };
+export type Team = { name: string; members: string[]; goal?: string; created_at?: string; business?: string | null };
 export type BotTask = {
   rakazo_id: string; bot_id: string; bot_name: string; team?: string | null; input: string;
   status: RakazoTask['status']; output: string; question: string | null; error: string | null;
@@ -22,7 +23,8 @@ const errText = (e: unknown) => (e == null ? null : typeof e === 'string' ? e : 
 const fromRakazo = (t: RakazoTask) => ({ status: t.status, output: (t.output || '').slice(-60000), question: t.question ?? null, error: errText(t.error), updated_at: t.updated_at || new Date().toISOString() });
 
 /** Start a task for one bot, or for a team (goes to the Brain bot with the team brief). */
-export async function startTask(p: Principal, input: { bot?: string; team?: string; text: string; business?: string; module?: string }) {
+export async function startTask(p: Principal, input0: { bot?: string; team?: string; text: string; business?: string; module?: string }) {
+  let input = input0;
   const store = db(p);
   const bots = await listBots();
   let botId = input.bot || '';
@@ -38,7 +40,9 @@ export async function startTask(p: Principal, input: { bot?: string; team?: stri
     if (!b) throw Object.assign(new Error(`"${brain}" name e kono bot nai. Bot server e Brain bot banan (ba Admin e RAKAZO_BRAIN_BOT bodlan).`), { status: 400, code: 'no_brain' });
     botId = b.id;
     teamName = team.name;
-    text = teamBrief(team, text);
+    if (team.business && !input.business) input = { ...input, business: team.business };
+    const names = team.members.map((id) => bots.find((x) => x.id === id)?.name ?? id);
+    text = teamBrief({ ...team, members: names, businessName: team.business ? bizName(team.business) : undefined }, text);
   }
   const bot = bots.find((x) => x.id === botId || x.name === botId);
   if (!bot) throw Object.assign(new Error('Bot pawa jay nai'), { status: 404, code: 'not_found' });
@@ -75,4 +79,35 @@ export async function listTasks(p: Principal, limit = 50) {
     out.push({ id: r.id, ...d });
   }
   return out;
+}
+
+// Which bots each business team starts with (matched by bot name; only bots that exist are used, at most 10).
+const TEAM_PICKS: Record<string, RegExp[]> = {
+  kidscare: [/^content$/i, /^sales$/i, /^support$/i, /social lead/i, /social writer/i, /^research$/i, /quality/i, /content performance/i],
+  lrf: [/niche/i, /prospect auditor/i, /email & call/i, /reply & relationship/i, /closer/i, /social lead/i, /social writer/i, /quality/i],
+  localservicehq: [/^lshq/i, /seo & aeo desk/i, /site audit/i],
+  itevs: [/sell bot/i, /site audit/i, /seo \/ aeo auditor/i, /^content$/i, /fiverr/i, /upwork/i, /^sales$/i],
+  personalbrand: [/^content$/i, /social writer/i, /twitter guru/i, /^research$/i, /content performance/i],
+  insafia: [/^content$/i, /social writer/i, /^sales$/i, /^research$/i, /quality/i],
+  hajj: [/^content$/i, /social writer/i, /^research$/i, /^sales$/i],
+  others: [/^research$/i, /^content$/i, /web ops/i],
+  personal: [/morning briefing/i, /finance/i, /^research$/i, /legal/i, /token officer/i],
+};
+
+/** Every workspace gets one team named after its business (created once, editable afterwards). Returns the teams it made. */
+export async function ensureWorkspaceTeams(p: Principal) {
+  const { key } = await rakazoSettings();
+  if (!key) return [];
+  const [bots, rows] = await Promise.all([listBots(), db(p).collection('bot_teams').limit(500).get()]);
+  const have = new Set(rows.map((r) => (r.data as Team).business).filter(Boolean));
+  const made: string[] = [];
+  for (const b of BIZ) {
+    if (have.has(b.id)) continue;
+    const members = [...new Set((TEAM_PICKS[b.id] ?? []).flatMap((re) => bots.filter((x) => re.test(x.name)).map((x) => x.id)))].slice(0, 10);
+    if (members.length < 2) continue;
+    await db(p).collection('bot_teams').add({ name: b.name, members, goal: `${b.name} er shob kaj. Owner ekhane kaj dey; Brain kaj bhag kore member der dey, check kore, ek result ferot dey.`, business: b.id, created_at: new Date().toISOString() });
+    made.push(b.name);
+  }
+  if (made.length) await audit(p, 'Created workspace teams', made.join(', '));
+  return made;
 }

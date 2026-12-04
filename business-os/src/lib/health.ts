@@ -321,7 +321,7 @@ async function rakazoCheck(): Promise<Health> {
   return { ...base, status: brain ? 'ok' : 'warn', summary: `${bots.length} bot` + (brain ? `, Brain bot "${s.brain}" ache` : `, kintu "${s.brain}" name e Brain bot nai`), details: bots.slice(0, 20).map((b) => [b.name, b.space] as [string, string]) };
 }
 
-async function modelCheck(id: 'openai' | 'deepseek' | 'gemini' | 'xai' | 'openrouter'): Promise<Health> {
+async function modelCheck(id: 'openai' | 'deepseek' | 'gemini' | 'xai' | 'openrouter' | 'meta'): Promise<Health> {
   const { provider, listModels } = await import('./ai/providers');
   const p = provider(id)!;
   const base = { id, name: p.name + ' API', keys: [p.key] as ConfigKey[] };
@@ -345,7 +345,7 @@ async function hostingerCheck(): Promise<Health> {
 const CHECKS: [string, () => Promise<Health>][] = [
   ['anthropic', anthropicCheck], ['meta_page', metaPageCheck], ['meta_ads', metaAdsCheck], ['social', socialCheck], ['nuport', nuportCheck], ['sheets', sheetsCheck],
   ['ga4_kidscare', () => ga4Check('kidscare', 'Kids Care BD')], ['ga4_lrf', () => ga4Check('lrf', 'Local Revenue Flow')],
-  ['rakazo', rakazoCheck], ['openai', () => modelCheck('openai')], ['deepseek', () => modelCheck('deepseek')], ['gemini', () => modelCheck('gemini')], ['xai', () => modelCheck('xai')], ['openrouter', () => modelCheck('openrouter')], ['hostinger', hostingerCheck], ['make', makeCheck], ['supermetrics', supermetricsCheck], ['worker', workerCheck], ['server', serverCheck],
+  ['rakazo', rakazoCheck], ['openai', () => modelCheck('openai')], ['deepseek', () => modelCheck('deepseek')], ['gemini', () => modelCheck('gemini')], ['xai', () => modelCheck('xai')], ['openrouter', () => modelCheck('openrouter')], ['meta', () => modelCheck('meta')], ['hostinger', hostingerCheck], ['make', makeCheck], ['supermetrics', supermetricsCheck], ['worker', workerCheck], ['server', serverCheck],
 ];
 
 /** Run every check (in parallel, each failure contained) and store the result. */

@@ -6,7 +6,7 @@ import { recordUsage } from '../aiUsage';
 import { db } from '../db';
 import { gatewaySettings, logGateway, overLimit, retryable } from './gateway';
 
-export type ProviderId = 'anthropic' | 'openai' | 'deepseek' | 'gemini' | 'xai' | 'openrouter';
+export type ProviderId = 'anthropic' | 'openai' | 'deepseek' | 'gemini' | 'xai' | 'openrouter' | 'meta';
 type Provider = { id: ProviderId; name: string; key: ConfigKey; base: string; kind: 'openai' | 'anthropic'; color: string; filter: (id: string) => boolean };
 
 export const PROVIDERS: Provider[] = [
@@ -18,6 +18,8 @@ export const PROVIDERS: Provider[] = [
     filter: (m) => /gemini/.test(m) && !/(embedding|image|tts|audio|live|aqa)/.test(m) },
   { id: 'xai', name: 'Grok', key: 'XAI_API_KEY', base: 'https://api.x.ai/v1', kind: 'openai', color: '#1c1d1b', filter: (m) => /grok/.test(m) && !/(image|vision-beta)/.test(m) },
   { id: 'openrouter', name: 'OpenRouter', key: 'OPENROUTER_API_KEY', base: 'https://openrouter.ai/api/v1', kind: 'openai', color: '#6467f2', filter: () => true },
+  // Meta Model API (Muse Spark), OpenAI-compatible: dev.meta.ai → API key
+  { id: 'meta', name: 'Muse (Meta)', key: 'META_MODEL_API_KEY', base: 'https://api.meta.ai/v1', kind: 'openai', color: '#0866FF', filter: (m) => /muse/i.test(m) && !/(voice|transcribe|image|embed)/i.test(m) },
 ];
 export const provider = (id: string) => PROVIDERS.find((p) => p.id === id);
 

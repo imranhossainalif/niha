@@ -4,7 +4,7 @@
 import { db } from '../db';
 import { SYSTEM } from '../access';
 
-export type GwProvider = 'anthropic' | 'openai' | 'deepseek' | 'gemini' | 'xai' | 'openrouter';
+export type GwProvider = 'anthropic' | 'openai' | 'deepseek' | 'gemini' | 'xai' | 'openrouter' | 'meta';
 export type GatewaySettings = { limits: Partial<Record<GwProvider, number>>; fallback: { on: boolean; chain: { provider: GwProvider; model: string }[] } };
 const DEFAULTS: GatewaySettings = { limits: {}, fallback: { on: false, chain: [] } };
 

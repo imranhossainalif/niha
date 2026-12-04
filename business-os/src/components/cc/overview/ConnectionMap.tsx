@@ -15,13 +15,13 @@ export const STATUS: Record<Conn['status'], { c: string; label: string }> = {
 };
 export const BRAND: Record<string, { c: string; t: string }> = {
   anthropic: { c: '#d97757', t: 'Cl' }, openai: { c: '#10a37f', t: 'GPT' }, deepseek: { c: '#4d6bfe', t: 'DS' }, gemini: { c: '#5b7cf6', t: 'Ge' },
-  xai: { c: '#2b2c2a', t: 'X' }, openrouter: { c: '#6467f2', t: 'OR' }, bots: { c: '#8b6ef0', t: 'Bot' }, n8n: { c: '#ea4b71', t: 'n8n' },
+  xai: { c: '#2b2c2a', t: 'X' }, openrouter: { c: '#6467f2', t: 'OR' }, meta: { c: '#0866FF', t: 'Mu' }, bots: { c: '#8b6ef0', t: 'Bot' }, n8n: { c: '#ea4b71', t: 'n8n' },
   meta_page: { c: '#0866ff', t: 'M' }, social: { c: '#e1306c', t: 'So' }, nuport: { c: '#f08c2e', t: 'Nu' }, sheets: { c: '#0f9d58', t: 'Sh' }, worker: { c: '#5b5f5a', t: 'W' },
 };
 const HREF: Record<string, string> = { bots: '/agents', n8n: '/automations', worker: '/automations', social: '/social/kidscare', meta_page: '/integrations', nuport: '/workspace/kidscare/m/orders', sheets: '/integrations' };
 // angles in degrees, SVG style (0 = right, 90 = down)
 const CLUSTERS = [
-  { id: 'models', label: 'AI MODELS', ids: ['anthropic', 'openai', 'deepseek', 'gemini', 'xai', 'openrouter'], a0: 122, a1: 238, c1: '#3266d6', c2: '#8b6ef0', out: true },
+  { id: 'models', label: 'AI MODELS', ids: ['anthropic', 'openai', 'deepseek', 'gemini', 'xai', 'openrouter', 'meta'], a0: 122, a1: 238, c1: '#3266d6', c2: '#8b6ef0', out: true },
   { id: 'bots', label: 'BOTS & AUTOMATION', ids: ['bots', 'n8n', 'worker'], a0: 252, a1: 318, c1: '#8b6ef0', c2: '#22a55a', out: true },
   { id: 'channels', label: 'CUSTOMER CHANNELS', ids: ['meta_page', 'social'], a0: 340, a1: 380, c1: '#e1306c', c2: '#d98a14', out: false },
   { id: 'data', label: 'BUSINESS DATA', ids: ['nuport', 'sheets'], a0: 60, a1: 112, c1: '#22a55a', c2: '#0e9f9a', out: false },

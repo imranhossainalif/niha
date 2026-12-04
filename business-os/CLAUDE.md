@@ -149,6 +149,9 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   **Every business workspace** now uses the Kids Care layout: `src/lib/cc/workspace/generic.ts` (`genericCenter`) maps each old tab to a module
   (department, counts, freshness from that business's records), plus money strip + scorecard on the home. **Outreach HQ:** `/workspace/lrf/outreach`
   renders `OutreachApp cc` with `components/outreach/HQ.tsx` on top (funnel, today's queues, goal pace, 14 days); `/outreach` without embed redirects there.
+  **Workspace AI team:** every business gets one `bot_teams` doc with `business` (created once by `ensureWorkspaceTeams()` from name rules in
+  `TEAM_PICKS`, on `GET /api/bots/teams?ensure=1`); its panel on the workspace home (`WorkspaceTeam.tsx`) sends team tasks tagged with the business;
+  `teamBrief` tells the Brain bot which business the team works for and names the members.
 - **Team tasks (multi-agent, Dec 2026):** `src/lib/agents/flow.ts` — ONE task, several agents, each on its own provider/model (`agent_flows`,
   business-scoped). Steps run when their `needs` are done (independent ones in parallel); costly steps (`approval: true`, e.g. video) wait for the
   owner's OK; earlier outputs feed later prompts (headings CAPTION / REEL SCRIPT / IMAGE PROMPT / VIDEO PROMPT / FINAL CAPTION, `section()`).
@@ -172,8 +175,8 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   and **Task** (`api.startTask`, tracked inline with status, question + reply, result; tasks poll every 10 s). Teams are task-only, models chat-only.
   History is kept per target in localStorage (`ef-hub-v1`, last 80). Agents view: Brain hero, live stats, grouped bot cards (Chat / Task / Computer /
   icon), teams, model providers. Links: `/chat?bot=<id>&mode=task`, `/chat?team=<id>`, `/chat?model=<provider>`. Dialogs in `dialogs.tsx`.
-- **Direct models (Universal Chat):** `src/lib/ai/providers.ts` — OpenAI, DeepSeek, Gemini, xAI, OpenRouter (OpenAI-compatible) and
-  Anthropic, keys in Admin → Integrations "AI models (Universal Chat)". Model lists are read live from each provider's /models (10 min
+- **Direct models (Universal Chat):** `src/lib/ai/providers.ts` — OpenAI, DeepSeek, Gemini, xAI, OpenRouter, Meta Muse (Meta Model API,
+  `https://api.meta.ai/v1`, key `META_MODEL_API_KEY`; all OpenAI-compatible) and Anthropic, keys in Admin → Integrations "AI models (Universal Chat)". Model lists are read live from each provider's /models (10 min
   cache; never hard-code names). `/api/models` (list) and `/api/models/chat` (stream, normalised to OpenAI SSE). Token use goes to
   `system_usage/<provider>_<YYYY-MM>` (Anthropic: `recordUsage`). Health checks `openai/deepseek/gemini/xai/openrouter`; saving keys runs
   `checkAll()` so the dashboard map updates at once. Bots still take their models from the bot server (Rakazo Settings → Models).

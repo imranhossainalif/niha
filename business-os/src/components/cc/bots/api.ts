@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type Bot = { id: string; name: string; space: string };
 export type BotsState = { connected: boolean; url: string; brain: string; reason?: string; message?: string; icons?: Record<string, string>; bots: Bot[] };
-export type Team = { id: string; name: string; members: string[]; goal?: string };
+export type Team = { id: string; name: string; members: string[]; goal?: string; business?: string | null };
 export type Task = {
   id: string; rakazo_id: string; bot_id: string; bot_name: string; team?: string | null; input: string;
   status: 'working' | 'needs_input' | 'completed' | 'failed' | 'cancelled'; output: string; question: string | null; error: string | null;
-  created_at: string; updated_at: string;
+  created_at: string; updated_at: string; business?: string | null; module?: string | null;
 };
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
@@ -19,7 +19,7 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
 }
 export const api = {
   bots: () => req<BotsState>('/api/bots'),
-  teams: () => req<{ teams: Team[] }>('/api/bots/teams').then((j) => j.teams),
+  teams: (ensure = false) => req<{ teams: Team[] }>('/api/bots/teams' + (ensure ? '?ensure=1' : '')).then((j) => j.teams),
   saveTeam: (t: Omit<Team, 'id'> & { id?: string }) => req<Team>('/api/bots/teams', { method: 'POST', body: JSON.stringify(t) }),
   deleteTeam: (id: string) => req('/api/bots/teams?id=' + encodeURIComponent(id), { method: 'DELETE' }),
   tasks: () => req<{ tasks: Task[] }>('/api/bots/tasks').then((j) => j.tasks),

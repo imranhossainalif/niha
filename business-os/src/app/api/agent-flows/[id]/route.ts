@@ -18,7 +18,7 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
   return json({ id, ...(s.data as object) });
 });
 
-const Body = z.object({ action: z.enum(['run', 'approve', 'retry', 'skip', 'model']), step: z.string().optional(), provider: z.enum(['anthropic', 'openai', 'deepseek', 'gemini', 'xai', 'openrouter']).optional(), model: z.string().max(200).optional() });
+const Body = z.object({ action: z.enum(['run', 'approve', 'retry', 'skip', 'model']), step: z.string().optional(), provider: z.enum(['anthropic', 'openai', 'deepseek', 'gemini', 'xai', 'openrouter', 'meta']).optional(), model: z.string().max(200).optional() });
 
 /** {action:'run'} or a step action {action:'approve'|'retry'|'skip'|'model', step, provider?, model?}; approve/retry also start the run. */
 export const POST = handle(async (req: Request, { params }: Ctx) => {

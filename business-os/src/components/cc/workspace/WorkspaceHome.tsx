@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import type { KidsCareCenter, Decision } from '@/lib/cc/workspace/kidscare';
 import { Scorecard } from '../kpi/Scorecard';
+import { WorkspaceTeam } from './WorkspaceTeam';
 import { ModIcon, Status, when } from './parts';
 import { RunNow, AnswerBot } from './Actions';
 import './ws.css';
@@ -71,6 +72,12 @@ export function WorkspaceHome({ d, owner = true }: { d: WsCenter; owner?: boolea
         </div>
 
         <aside className="ws-side">
+          {owner && (
+            <div className="ws-panel">
+              <div className="ws-panel-h"><h2>AI team · {d.business.name}</h2><span>Brain lead kore</span></div>
+              <WorkspaceTeam business={d.business.id} name={d.business.name} />
+            </div>
+          )}
           <div className="ws-panel">
             <div className="ws-panel-h"><h2>Tomar decision lagbe · {d.decisions.length}</h2><span>sob ekhane</span></div>
             {d.decisions.length === 0 && <div className="ws-empty">Ekhon kichu baki nai ✓</div>}

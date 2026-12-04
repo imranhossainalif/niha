@@ -105,6 +105,8 @@ export async function chatStream(pid: string, model: string, messages: ChatMsg[]
 
   const body: Record<string, unknown> = { model, stream: true, messages: system ? [{ role: 'system', content: system }, ...convo] : convo };
   if (p.id === 'openai' || p.id === 'deepseek' || p.id === 'openrouter') body.stream_options = { include_usage: true };
+  // OpenRouter reserves credit for the model's whole output limit (e.g. 131k for Ergo) unless we cap it.
+  if (p.id === 'openrouter') body.max_tokens = 8000;
   const r = await fetch(p.base + '/chat/completions', { method: 'POST', headers: headers(p, key), body: JSON.stringify(body), signal });
   if (!r.ok || !r.body) throw Object.assign(new Error(p.name + ' ' + r.status + ': ' + (await r.text()).slice(0, 300)), { status: 502, code: 'provider_error' });
   const reader = r.body.getReader();

@@ -54,13 +54,38 @@ const SEEDS: Seed[] = [
 for (const b of ['insafia', 'personalbrand', 'hajj', 'others']) SEEDS.push(S(b, 'Social post (soptahe)', '#', 'week', 'social_posts_week'), S(b, 'Kaj shesh (soptahe)', '#', 'week', 'tasks_done_week'), S(b, 'Monthly revenue', '৳', 'month', 'revenue_month'));
 SEEDS.push(S('personal', 'Kaj shesh (soptahe)', '#', 'week', 'tasks_done_week'));
 
-async function seedOnce() {
-  const flag = db(SYSTEM).collection('cc_flags').doc('kpi_seeded');
-  if (await flag.get()) return;
-  const now = new Date().toISOString();
-  let order = 0;
-  for (const s of SEEDS) await db(SYSTEM).collection('kpis').add({ ...s, target: null, current: null, order: order++, updated_at: now });
-  await flag.set({ at: now });
+// One seed run per process, and fixed ids per seed: parallel first loads (CEO view + workspaces) once tripled every KPI.
+let seeding: Promise<void> | null = null;
+const seedId = (s: Seed) => `seed-${s.business}-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+function seedOnce() {
+  return (seeding ||= (async () => {
+    const flag = db(SYSTEM).collection('cc_flags').doc('kpi_seeded');
+    if (await flag.get()) return;
+    const now = new Date().toISOString();
+    let order = 0;
+    for (const s of SEEDS) {
+      const ref = db(SYSTEM).collection('kpis').doc(seedId(s));
+      if (!(await ref.get())) await ref.set({ ...s, target: null, current: null, order, updated_at: now });
+      order++;
+    }
+    await flag.set({ at: now });
+  })().catch((e) => { seeding = null; throw e; }));
+}
+
+/** Same business + same name = one KPI. Keeps the copy the owner touched (target, then typed value, then newest edit).
+ *  Extra copies stay in the database untouched; they are only hidden. */
+export function dedupeKpis<T extends { id: string; business: string; name: string; target: number | null; current: number | null; updated_at: string }>(rows: T[]): T[] {
+  const score = (k: T) => [k.target != null ? 1 : 0, k.current != null ? 1 : 0, k.updated_at || ''] as const;
+  const best = new Map<string, T>();
+  for (const k of rows) {
+    const key = `${k.business}|${k.name.trim().toLowerCase()}`;
+    const cur = best.get(key);
+    if (!cur) { best.set(key, k); continue; }
+    const [a, b] = [score(k), score(cur)];
+    const better = a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2];
+    if (better) best.set(key, k);
+  }
+  return [...best.values()];
 }
 
 type R = Record<string, any>;
@@ -118,7 +143,7 @@ export async function listKpis(p: Principal, money: Record<string, { revenue: nu
   await seedOnce();
   const today = bdToday();
   const [rows, auto] = await Promise.all([db(p).collection('kpis').limit(500).get(), autoValues(p, money)]);
-  return rows.map((r) => ({ id: r.id, ...(r.data as unknown as KpiDoc) }))
+  return dedupeKpis(rows.map((r) => ({ id: r.id, ...(r.data as unknown as KpiDoc) })))
     .filter((k) => !business || k.business === business)
     .map((k) => {
       const a = k.auto ? auto[k.business]?.[k.auto] : undefined;

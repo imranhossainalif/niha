@@ -173,6 +173,10 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   switching view with the Chat/Agents tabs. Chat view: rail (search, pinned Brain, bots grouped by name rules in `groups.ts`, teams, models) ·
   thread · context panel (status, icon, computer, recent tasks). One composer, two modes: **Chat** (streamed: `/api/bots/chat` or `/api/models/chat`)
   and **Task** (`api.startTask`, tracked inline with status, question + reply, result; tasks poll every 10 s). Teams are task-only, models chat-only.
+  `/api/models/chat` sends SSE headers at once and a `: ping` every 5 s (a reasoning model that thinks for a minute never looks frozen), forwards
+  `reasoning`/`reasoning_content` as `delta.reasoning` (UI shows "vabche") and **closes on `finish_reason`** (not just `[DONE]`) — OpenRouter ends
+  the answer there but keeps the socket open, which used to leave the chat "Likhche…" forever. A 45 s connect timeout (`MODEL_CONNECT_TIMEOUT_MS`)
+  turns a stuck endpoint into a clear error.
   History is kept per target in localStorage (`ef-hub-v1`, last 80); all direct models share ONE thread (`model:all`), so the header
   **model switcher** (`ModelSwitcher.tsx`: "kajer jonno best" suggestions via `presetPicks()` from live model lists + search) can change model mid-chat. Agents view: Brain hero, live stats, grouped bot cards (Chat / Task / Computer /
   icon), teams, model providers. Links: `/chat?bot=<id>&mode=task`, `/chat?team=<id>`, `/chat?model=<provider>`. Dialogs in `dialogs.tsx`.

@@ -95,6 +95,7 @@ export function Sidebar({ workspaces, user }: { workspaces: { id: string; name: 
       </button>
       {wsOpen && (
         <div className="cc-tree">
+          <Link href="/workspace/ceo" prefetch={false} className={path === '/workspace/ceo' ? 'on' : ''} style={{ fontWeight: 700 }}>CEO view</Link>
           {workspaces.map((w) => <Link key={w.id} href={'/workspace/' + w.id} prefetch={false} className={path === '/workspace/' + w.id ? 'on' : ''}>{w.name}</Link>)}
         </div>
       )}

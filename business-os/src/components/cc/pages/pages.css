@@ -24,3 +24,41 @@
 .cp-hit p { margin: 0; font-size: 13px; color: var(--cc-muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .cp-tbl td { vertical-align: top; }
 .cp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+
+/* Goal & scorecard */
+.sc { display: grid; gap: 14px; }
+.sc-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.sc-head h2 { margin: 0; font-size: 18px; }
+.sc-biz { display: grid; gap: 10px; }
+.sc-bizh { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.sc-bizh > span:first-child { width: 10px; height: 10px; border-radius: 4px; }
+.sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.sc-card { text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--cc-panel); border: 1px solid var(--cc-line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; box-shadow: var(--cc-sh); transition: border-color .15s, transform .15s; }
+.sc-card:hover { border-color: #c6c9c2; transform: translateY(-1px); }
+.sc-top { display: flex; align-items: center; gap: 6px; }
+.sc-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 700; color: var(--cc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-val { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.sc-tgt { font-size: 12px; color: var(--cc-muted); }
+.sc-bar { height: 6px; background: var(--cc-soft); border-radius: 6px; overflow: hidden; margin-top: 4px; }
+.sc-bar i { display: block; height: 100%; border-radius: 6px; }
+.sc-src { font-size: 11px; color: var(--cc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-add { place-items: center; align-content: center; color: var(--cc-muted); font-weight: 700; border-style: dashed; box-shadow: none; min-height: 112px; display: grid; gap: 4px; justify-items: center; }
+.sc-modal { position: fixed; inset: 0; background: rgba(20, 22, 19, .35); display: grid; place-items: center; z-index: 60; padding: 16px; }
+.sc-form { width: min(560px, 100%); display: grid; gap: 10px; }
+.sc-form label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 700; color: var(--cc-muted); }
+.sc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+
+/* CEO view */
+.ceo-tot { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ceo-tot .cc-stat { padding: 14px; }
+.ceo-tbl td.n, .ceo-tbl th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ceo-tbl tr.click { cursor: pointer; } .ceo-tbl tr.click:hover td { background: var(--cc-soft); }
+.ceo-tbl td { vertical-align: middle; }
+.ceo-biz { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.ceo-biz i { width: 10px; height: 10px; border-radius: 4px; display: inline-block; }
+.ceo-bar { height: 8px; background: var(--cc-soft); border-radius: 8px; overflow: hidden; }
+.ceo-bar i { display: block; height: 100%; border-radius: 8px; }
+.ceo-pre { margin: 0; white-space: pre-wrap; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--cc-soft); border-radius: 12px; padding: 14px 16px; max-height: 460px; overflow: auto; }
+.ceo-warn { background: var(--cc-amber-soft); border: 1px solid #f0d49a; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; line-height: 1.6; display: grid; gap: 4px; }
+.ceo-warn ol { margin: 4px 0; padding-left: 20px; }
+.ceo-warn code { background: rgba(0,0,0,.06); border-radius: 5px; padding: 1px 5px; font-size: 12.5px; }

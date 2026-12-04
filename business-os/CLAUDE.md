@@ -136,7 +136,19 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
   stale/unconnected data with Run now / fix link, overdue tasks). Data: `src/lib/cc/workspace/kidscare.ts` (`kidscareCenter`, reuses calc/pl + engine;
   status from data freshness + health). Module page `/workspace/kidscare/m/<id>`: KPIs, chart, table, FACT/HYPOTHESIS notes, Run now, "Bot ke dao"
   (bot_tasks carry `business`/`module`), and the full old screen below (LegacyFrame). Old `?tab=` links redirect to the module. Other businesses
-  still use the tab view — copy this pattern for them next.
+  use the same layout through `genericCenter` (see CEO view entry).
+- **CEO view, scorecard, Daily Brief, all workspaces (Dec 2026):** `/workspace/ceo` (`src/lib/cc/ceo.ts` + `CeoClient.tsx`, API `/api/cc/ceo`):
+  per business this month's revenue/expense/profit (Kids Care from `plMonth`, others fixed costs + transactions; `ceo_month/<biz>_<YYYY-MM>`
+  overrides and hours per week), cash + assets (`assets` collection), loans (`loans`, outstanding/next_due), time vs money, 6-month trend.
+  **Scorecard:** `kpis` collection (`src/lib/cc/kpi.ts`, API `/api/cc/kpis`, UI `components/cc/kpi/Scorecard.tsx`): 3-5 KPIs per business seeded
+  once WITHOUT targets (the owner sets them); `auto` keys count from our records (calls_daily, sales_daily, tasks, social_posts,
+  outreach_activities, CEO revenue/profit), others typed in; status good/warn/bad vs target (week/month pro-rated). **Daily Brief:**
+  `src/lib/cc/brief.ts` builds a WhatsApp text (money, loans due, Kids Care calls, scorecard reds, tasks, bots waiting, broken connections);
+  `brief_settings/main` {on, time}; the worker minute loop queues job `daily_brief` once a day after the time; sender `src/lib/notify/whatsapp.ts`
+  (CallMeBot to the owner's own number, or Meta WhatsApp Cloud API with a template outside 24 h). Config group "WhatsApp (Daily Brief)".
+  **Every business workspace** now uses the Kids Care layout: `src/lib/cc/workspace/generic.ts` (`genericCenter`) maps each old tab to a module
+  (department, counts, freshness from that business's records), plus money strip + scorecard on the home. **Outreach HQ:** `/workspace/lrf/outreach`
+  renders `OutreachApp cc` with `components/outreach/HQ.tsx` on top (funnel, today's queues, goal pace, 14 days); `/outreach` without embed redirects there.
 - **Team tasks (multi-agent, Dec 2026):** `src/lib/agents/flow.ts` — ONE task, several agents, each on its own provider/model (`agent_flows`,
   business-scoped). Steps run when their `needs` are done (independent ones in parallel); costly steps (`approval: true`, e.g. video) wait for the
   owner's OK; earlier outputs feed later prompts (headings CAPTION / REEL SCRIPT / IMAGE PROMPT / VIDEO PROMPT / FINAL CAPTION, `section()`).

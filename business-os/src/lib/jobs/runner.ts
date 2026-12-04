@@ -13,6 +13,7 @@ import { publishDue, socialIdeas, socialSync } from './social';
 import { socialWatch } from '../social/watch';
 import { runFlow } from '../agents/flow';
 
+import { sendBrief } from '../cc/brief';
 export const JOBS: Record<string, (params: any) => Promise<unknown>> = {
   nuport_sync: () => nuportSync(),
   nuport_backfill: (p) => nuportBackfill({ fromDate: String(p?.from_date || '') }),
@@ -28,6 +29,7 @@ export const JOBS: Record<string, (params: any) => Promise<unknown>> = {
   social_publish: () => publishDue(),
   social_sync: (p) => socialSync({ days: Number(p?.days) || 90 }),
   social_watch: () => socialWatch(),
+  daily_brief: () => sendBrief('schedule'),
   agent_flow: (p) => runFlow(String(p?.id || '')),
   social_ideas: (p) => socialIdeas(p?.business || 'kidscare'),
   inbox_web_sync: () => webSync(),

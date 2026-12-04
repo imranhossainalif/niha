@@ -2,13 +2,14 @@
 // and every tool of the old screen in full below.
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight, Wrench } from 'lucide-react';
-import type { KidsCareCenter, Module } from '@/lib/cc/workspace/kidscare';
+import type { Module } from '@/lib/cc/workspace/kidscare';
+import type { WsCenter } from './WorkspaceHome';
 import { LegacyFrame } from '@/components/cc/LegacyFrame';
 import { ModIcon, Status, when, Bars } from './parts';
 import { RunNow, AskBot } from './Actions';
 import './ws.css';
 
-export function ModuleView({ d, m }: { d: KidsCareCenter; m: Module }) {
+export function ModuleView({ d, m }: { d: WsCenter; m: Module }) {
   const dep = d.depts.find((x) => x.id === m.dept)!;
   const biz = d.business.id;
   return (

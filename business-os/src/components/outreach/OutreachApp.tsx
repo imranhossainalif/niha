@@ -12,12 +12,13 @@ import { Dashboard, Pipeline, Prospects, Queue, Report } from './Views';
 import { AddProspect, ImportBox, ProspectView } from './ProspectModal';
 import { SettingsTab } from './SettingsTab';
 import { GoalTab, TasksTab, TipsTab, type Go } from './Goals';
+import { HQ } from './HQ';
 import { DEFAULT_GOAL, plan, suggestions, tasksFor } from '@/lib/outreach/plan';
 
 type Tab = 'dash' | 'queue' | 'tasks' | 'goal' | 'list' | 'pipe' | 'report' | 'tips' | 'settings';
 const TABS: [Tab, string, string][] = [['dash', 'Dashboard', 'chart'], ['goal', 'Target & Goal', 'spark'], ['tasks', 'Tasks', 'check'], ['queue', 'Today', 'clock'], ['list', 'Prospects', 'users'], ['pipe', 'Pipeline', 'list'], ['report', 'Reports', 'chart'], ['tips', 'Suggestions', 'spark'], ['settings', 'Settings', 'list']];
 
-export function OutreachApp({ embed }: { embed?: boolean }) {
+export function OutreachApp({ embed, cc }: { embed?: boolean; cc?: boolean }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -27,10 +28,10 @@ export function OutreachApp({ embed }: { embed?: boolean }) {
     }
   }, [embed]);
   if (!mounted) return null;
-  return <ToastHost><App /></ToastHost>;
+  return <ToastHost><App cc={cc} /></ToastHost>;
 }
 
-function App() {
+function App({ cc }: { cc?: boolean }) {
   const toast = useToast();
   const root = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<Tab>(() => { try { const t = localStorage.getItem('bos_or_tab') as Tab | null; return t && TABS.some(([k]) => k === t) ? t : 'dash'; } catch { return 'dash'; } });
@@ -82,13 +83,14 @@ function App() {
   const waiting = data.prospects.filter((p) => p.awaiting).length;
 
   return (
-    <div ref={root} className="sm or-root">
-      <header className="sm-card sm-head" style={{ padding: '14px 16px' }}>
+    <div ref={root} className={'sm or-root' + (cc ? ' or-cc' : '')}>
+      {cc && <HQ c={c} pl={pl} go={(t, flt) => { if (flt) setF(flt); setTab(t as Tab); }} onAdd={() => setAdding(true)} onImport={() => setImporting(true)} />}
+      {!cc && <header className="sm-card sm-head" style={{ padding: '14px 16px' }}>
         <div className="stack" style={{ gap: 2 }}><h1>Outreach</h1><span className="muted xs">{data.prospects.length} prospect{data.prospects.length === 1 ? '' : 's'} · {waiting} waiting for our reply · who we reached, where, what came back and what to do next</span></div>
         <span className="grow" />
         <button className="sm-btn" onClick={() => setImporting(true)}>Import</button>
         <button className="sm-btn primary" onClick={() => setAdding(true)} style={{ height: 40, padding: '0 18px', fontSize: 14.5 }}><Icon name="plus" />Add prospect</button>
-      </header>
+      </header>}
       <nav className="sm-seg" role="tablist" style={{ justifySelf: 'start' }}>
         {TABS.map(([k, l, ic]) => <button key={k} type="button" role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}><Icon name={ic} size={15} />{l}{k === 'queue' && waiting ? <span className="sm-badge" style={{ marginLeft: 4, background: 'var(--bad)', color: '#fff' }}>{waiting}</span> : null}{k === 'tasks' && openTasks ? <span className="sm-badge" style={{ marginLeft: 4 }}>{openTasks}</span> : null}{k === 'tips' && fixNow ? <span className="sm-badge" style={{ marginLeft: 4, background: 'var(--bad)', color: '#fff' }}>{fixNow}</span> : null}</button>)}
       </nav>

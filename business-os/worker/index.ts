@@ -5,6 +5,7 @@ import cron from 'node-cron';
 import { drainQueue, runJob } from '../src/lib/jobs/runner';
 import { publishNeeded } from '../src/lib/jobs/social';
 import { heartbeat } from '../src/lib/social/watch';
+import { briefDue } from '../src/lib/cc/brief';
 import { db } from '../src/lib/db';
 import { prisma } from '../src/lib/prisma';
 import { cfg, envVal, isOn, type ConfigKey } from '../src/lib/config';
@@ -44,6 +45,7 @@ async function main() {
     try {
       if (await publishNeeded()) await runJob('social_publish');
       await heartbeat(); // proves the publish loop is alive (watchdog + n8n read it)
+      if (await briefDue()) await prisma.job.create({ data: { kind: 'daily_brief', params: {}, createdBy: 'schedule' } }); // Daily Brief on WhatsApp at the set time
     } catch (e) { console.error('[worker] social_publish', e); }
   }, TZ);
   schedule('47 11 * * 6', 'growth_weekly', ['ANTHROPIC_API_KEY'], 'AI_JOBS', { business: 'kidscare' });

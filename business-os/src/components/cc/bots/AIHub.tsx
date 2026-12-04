@@ -299,8 +299,9 @@ function ChatView({ s, botList, brain, teams, providers, modelsLoaded, tasks, re
             <b>{name}</b>
             <span>{isBrain ? 'Main Brain · team task gulo eke diye cholbe' : bot ? groupName(groupOf(bot.name)) + ' · nijer model, memory ar computer ache' : team ? team.members.length + ' member · Brain bot lead kore' : prov ? 'Direct model · model bodlale chat ta ek thake' : 'Bam theke kauke select korun'}</span>
           </div>
-          {prov && target?.kind === 'model' && (
-            <ModelSwitcher providers={providers} value={{ provider: prov.id, model: curModel }} onChange={(v) => pick({ kind: 'model', ...v })} />
+          {/* always visible: with a bot/team open it reads "Model select" and switches to that model's chat */}
+          {providers.length > 0 && (
+            <ModelSwitcher providers={providers} value={prov && target?.kind === 'model' ? { provider: prov.id, model: curModel } : null} onChange={(v) => pick({ kind: 'model', ...v })} />
           )}
           {list.length > 0 && <button className="cc-btn sm" onClick={() => setMsgs((a) => ({ ...a, [key]: [] }))} title="Ei browser theke chat muche felun"><Trash2 />Clear</button>}
         </div>

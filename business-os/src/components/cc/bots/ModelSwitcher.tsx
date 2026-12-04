@@ -35,7 +35,8 @@ export function presetPicks(providers: MProvider[]) {
   }).filter((x) => x.pick);
 }
 
-export function ModelSwitcher({ providers, value, onChange }: { providers: MProvider[]; value: MPick; onChange: (v: MPick) => void }) {
+/** `value` null = a bot/team is open: the button reads "Model select" and picking one opens that model's chat. */
+export function ModelSwitcher({ providers, value, onChange }: { providers: MProvider[]; value: MPick | null; onChange: (v: MPick) => void }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -51,7 +52,7 @@ export function ModelSwitcher({ providers, value, onChange }: { providers: MProv
 
   const ok = providers.filter((p) => p.configured && !p.error);
   const picks = useMemo(() => presetPicks(providers), [providers]);
-  const cur = providers.find((p) => p.id === value.provider);
+  const cur = value ? providers.find((p) => p.id === value.provider) : undefined;
   const ql = q.trim().toLowerCase();
   const found = useMemo(() => {
     const words = ql.split(/\s+/).filter(Boolean);
@@ -63,8 +64,8 @@ export function ModelSwitcher({ providers, value, onChange }: { providers: MProv
   return (
     <div className="hub-ms" ref={box}>
       <button className="hub-ms-btn" onClick={() => setOpen((o) => !o)} title="Model bodlao — chat ta ek thakbe">
-        {cur && <span className="hub-mdot" style={{ background: cur.color, width: 18, height: 18, fontSize: 9 }}>{cur.name[0]}</span>}
-        <span className="nm">{value.model}</span><ChevronDown size={14} />
+        {cur ? <span className="hub-mdot" style={{ background: cur.color, width: 18, height: 18, fontSize: 9 }}>{cur.name[0]}</span> : <Sparkles size={14} />}
+        <span className="nm">{value ? value.model : 'Model select'}</span><ChevronDown size={14} />
       </button>
       {open && (
         <div className="hub-ms-pop">
@@ -73,7 +74,7 @@ export function ModelSwitcher({ providers, value, onChange }: { providers: MProv
               <div className="hub-ms-h"><Sparkles size={13} />Kajer jonno best (suggestion)</div>
               <div className="hub-ms-presets">
                 {picks.map((x) => {
-                  const on = x.pick!.provider === value.provider && x.pick!.model === value.model;
+                  const on = !!value && x.pick!.provider === value.provider && x.pick!.model === value.model;
                   return (
                     <button key={x.id} className={'hub-ms-pre' + (on ? ' on' : '')} onClick={() => choose(x.pick!)}>
                       <b>{x.label}</b><span>{x.hint}</span><i>{x.pick!.model}</i>
@@ -90,7 +91,7 @@ export function ModelSwitcher({ providers, value, onChange }: { providers: MProv
               <div key={p.id}>
                 <div className="hub-ms-h"><span className="hub-mdot" style={{ background: p.color, width: 16, height: 16, fontSize: 8 }}>{p.name[0]}</span>{p.name}<span className="n">{p.models.length}</span></div>
                 {ms.map((m) => {
-                  const on = p.id === value.provider && m === value.model;
+                  const on = !!value && p.id === value.provider && m === value.model;
                   return <button key={m} className={'hub-ms-row' + (on ? ' on' : '')} onClick={() => choose({ provider: p.id, model: m })}><span>{m}</span>{on && <Check size={14} />}</button>;
                 })}
                 {!ql && p.models.length > ms.length && <div className="hub-ms-more">+{p.models.length - ms.length} aro — upore khujun</div>}

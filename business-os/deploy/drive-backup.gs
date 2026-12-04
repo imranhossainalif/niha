@@ -56,7 +56,7 @@ function driveBackup() {
   };
   var name = 'easyfounder-' + Utilities.formatDate(started, Session.getScriptTimeZone(), 'yyyy-MM-dd') + '.json';
   var gz = Utilities.gzip(Utilities.newBlob(JSON.stringify(payload), 'application/json', name), name + '.gz');
-  var file = folder.createFile(gz);
+  var file = saveBackup_(folder, name + '.gz', gz);
 
   var removed = prune_(folder);
   var props = PropertiesService.getScriptProperties();
@@ -144,6 +144,16 @@ function fetchAll_(key) {
   }
   if (!upserts.length) throw new Error('Backup came back empty — refusing to write an empty file.');
   return { upserts: upserts, deletes: deletes, seq: seq, pages: pages };
+}
+
+/** Write today's file. A second run on the same day replaces the old copies instead of adding duplicates. */
+function saveBackup_(folder, name, blob) {
+  var old = [];
+  var it = folder.getFilesByName(name);
+  while (it.hasNext()) old.push(it.next()); // collected BEFORE create, so the new file is never in here
+  var file = folder.createFile(blob);
+  for (var i = 0; i < old.length; i++) old[i].setTrashed(true);
+  return file;
 }
 
 function listBackups_(folder) {

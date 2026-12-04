@@ -13,7 +13,8 @@
     "user:create": "tsx scripts/create_user.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "seed:lsq": "tsx scripts/import_data.ts seed/localservicehq"
+    "seed:lsq": "tsx scripts/import_data.ts seed/localservicehq",
+    "restore": "tsx scripts/restore_backup.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",

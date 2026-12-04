@@ -180,4 +180,7 @@ Next.js 15 (App Router, route handlers, server actions) · TypeScript · Postgre
 3. InboxPilot native, Nuport worker, Sheets worker — **done** (needs real keys to verify against Meta/Nuport; Sheets ids go in `.env`).
 4. API + keys + OpenAPI + MCP — **done**.
 5. Typed Prisma models for hot collections (tasks, sales_daily, calls_daily, transactions, loans, inbox_messages, leads,
-   clients) — **not started**; nightly `pg_dump` — **done**; Sentry — **not started** (logs go to stdout).
+   clients) — **not started**; nightly `pg_dump` — **done** (stays on the VPS `backups` volume); Sentry — **not started** (logs go to stdout).
+   **Offsite backup:** `deploy/drive-backup.gs` — Apps Script in Imran's Google account, weekly, pulls `GET /api/v1/sync?since=0`
+   (full dataset) and writes `easyfounder-YYYY-MM-DD.json.gz` into Drive folder `15nsaWfY-…/backup` (keeps 12). Restore:
+   `npx tsx scripts/restore_backup.ts <file.json.gz>` (batches of 500 through `/api/v1/batch`, needs a write key).

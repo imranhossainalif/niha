@@ -97,6 +97,7 @@ export async function chatStream(pid: string, model: string, messages: ChatMsg[]
             if (e.type === 'message_start') Object.assign(usage, e.message?.usage ?? {});
             if (e.type === 'message_delta' && e.usage) usage.output_tokens = e.usage.output_tokens;
             if (e.type === 'error') ctl.enqueue(sse({ error: { message: e.error?.message || 'Claude error' } }));
+            if (e.type === 'message_stop') { ctl.enqueue(enc.encode('data: [DONE]\n\n')); try { ctl.close(); } catch { /* closed */ } return; }
           } catch { /* partial line */ }
         }
       },
@@ -122,7 +123,10 @@ export async function chatStream(pid: string, model: string, messages: ChatMsg[]
       let i;
       while ((i = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-        if (!line.startsWith('data:') || line === 'data: [DONE]') continue;
+        if (!line.startsWith('data:')) continue;
+        // The provider says it is finished — close now. Some providers keep the HTTP connection open
+        // after [DONE], and then the chat would stay "Likhche…" for ever.
+        if (line === 'data: [DONE]') { ctl.enqueue(enc.encode('data: [DONE]\n\n')); try { ctl.close(); } catch { /* already closed */ } return; }
         try {
           const j = JSON.parse(line.slice(5));
           if (j.usage) usage = j.usage;

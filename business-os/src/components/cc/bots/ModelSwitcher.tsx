@@ -15,7 +15,7 @@ const PRESETS: { id: string; label: string; hint: string; want: { p: string; re:
   { id: 'ergo', label: 'Ergo (AWS)', hint: 'sosta, coding e bhalo bole dabi', want: [{ p: 'openrouter', re: /^amazon\/ergo/ }] },
   { id: 'muse', label: 'Muse Spark (Meta)', hint: 'Meta er model', want: [{ p: 'meta', re: /muse-spark/ }, { p: 'openrouter', re: /^meta\/muse-spark-\d/ }] },
   { id: 'long', label: 'Lomba document / research', hint: 'onek boro lekha porte', want: [{ p: 'gemini', re: /gemini-[\d.]+-pro/ }, { p: 'openrouter', re: /^google\/gemini-[\d.]+-pro/ }] },
-  { id: 'second', label: 'Second opinion (GPT)', hint: 'onno chokhe dekhte', want: [{ p: 'openai', re: /^gpt-\d(\.\d)?$|^gpt-\d[\w.-]*$/ }, { p: 'openrouter', re: /^openai\/gpt-\d/ }] },
+  { id: 'second', label: 'Second opinion (GPT)', hint: 'onno chokhe dekhte', want: [{ p: 'openai', re: /^gpt-\d+(\.\d+)?$/ }, { p: 'openrouter', re: /^openai\/gpt-\d+(\.\d+)?$/ }] },
 ];
 
 /** Newest-looking match: model ids sort so higher versions come first ("claude-opus-5-5" before "claude-opus-4-1"). */

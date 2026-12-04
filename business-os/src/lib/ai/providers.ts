@@ -136,6 +136,9 @@ export async function chatStream(pid: string, model: string, messages: ChatMsg[]
           // "reasoning" so the UI can show that work is happening; the answer itself only carries content.
           const rsn = d?.reasoning ?? d?.reasoning_content;
           if (rsn) ctl.enqueue(sse({ choices: [{ delta: { reasoning: rsn } }] }));
+          // finish_reason is the real end of the answer: OpenRouter sends it and then keeps the socket
+          // open without a [DONE], which would leave the chat "Likhche…" for ever.
+          if (j.choices?.[0]?.finish_reason) { ctl.enqueue(enc.encode('data: [DONE]\n\n')); try { ctl.close(); } catch { /* closed */ } return; }
           if (j.error) ctl.enqueue(sse({ error: { message: j.error.message || 'provider error' } }));
         } catch { /* partial */ }
       }
